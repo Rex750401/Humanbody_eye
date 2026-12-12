@@ -2,7 +2,15 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="3D眼球實驗室">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#EBF4FC">
+    <link rel="apple-touch-icon" sizes="180x180" href="./IMG_8435.jpeg?v=1">
+    <link rel="icon" type="image/jpeg" href="./IMG_8435.jpeg?v=1">
+    <link rel="shortcut icon" type="image/jpeg" href="./IMG_8435.jpeg?v=1">
     <title>3D 眼球構造剖析與親子光學實驗室</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -15,6 +23,10 @@
                 linear-gradient(90deg, rgba(59, 130, 246, 0.06) 1px, transparent 1px);
             background-size: 24px 24px;
             overflow-x: hidden;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
         }
         .font-en {
             font-family: 'Fredoka', sans-serif;
@@ -655,30 +667,43 @@
                     <span class="bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full">動手玩科學 • 三大光學互動模擬器</span>
                     <h2 class="text-2xl sm:text-3xl font-black mt-2">👁️ 眼睛如何看清世界？為什麼會近視？</h2>
                     <p class="text-blue-100 text-sm sm:text-base mt-1">
-                        拉動下方三個實驗的滑桿，和孩子一起觀察「瞳孔縮放」、「晶狀體在視網膜精準成像」以及「近視與凹透鏡矯正」的科學奧秘！
+                        切換下方三個實驗，和孩子一起觀察「瞳孔縮放」、「晶狀體在視網膜精準成像」以及「近視與凹透鏡矯正」的科學奧秘！
                     </p>
                 </div>
                 <div class="text-5xl hidden md:block shrink-0">🔬👓</div>
             </div>
 
-            <!-- 實驗一 與 實驗二 雙欄排列 -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                
-                <!-- ==================== 實驗一：手電筒光線強弱與瞳孔變化 ==================== -->
-                <div class="bg-white rounded-3xl border-2 border-blue-100 shadow-xl p-6 flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between gap-2 mb-2">
-                            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-black text-xs">實驗 1：虹膜與瞳孔的光圈控制</span>
-                            <span id="light-level-badge" class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">⛅ 一般室內光 (50%) • 瞳孔約 4.5 mm</span>
-                        </div>
-                        <h3 class="text-xl font-black text-slate-800 mb-1">☀️ 手電筒光線強弱與瞳孔變化</h3>
-                        <p class="text-sm text-slate-600 mb-4">
-                            有顏色的<strong>虹膜</strong>就像自動窗簾，中央黑色的<strong>瞳孔</strong>是進光通道。把環境調暗或調亮，看看瞳孔直徑會怎麼變化！
-                        </p>
-                    </div>
+            <!-- 實驗室子頁籤切換列 -->
+            <div class="bg-white/95 rounded-3xl border-2 border-blue-100 shadow-md p-2.5 flex flex-wrap justify-center gap-2">
+                <button type="button" onclick="switchLabSubTab('light')" id="lab-subtab-light"
+                    class="flex-1 sm:flex-initial px-4 py-2.5 rounded-2xl font-black text-xs sm:text-sm transition bg-blue-600 text-white shadow-sm">
+                    1. ☀️ 手電筒瞳孔縮放
+                </button>
+                <button type="button" onclick="switchLabSubTab('focus')" id="lab-subtab-focus"
+                    class="flex-1 sm:flex-initial px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-700">
+                    2. 🐝 晶狀體遠近對焦
+                </button>
+                <button type="button" onclick="switchLabSubTab('myopia')" id="lab-subtab-myopia"
+                    class="flex-1 sm:flex-initial px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-700">
+                    3. 👓 近視與凹透鏡矯正
+                </button>
+            </div>
 
-                    <!-- 互動瞳孔模擬舞台 -->
-                    <div id="pupil-stage" class="relative rounded-2xl h-64 flex flex-col items-center justify-center overflow-hidden transition-colors duration-300 border-2 border-slate-200 mb-5" style="background-color: #334155;">
+            <!-- ==================== 實驗一：手電筒光線強弱與瞳孔變化 ==================== -->
+            <div id="lab-panel-light" class="bg-white rounded-3xl border-2 border-blue-100 shadow-xl p-6 flex flex-col justify-between max-w-3xl mx-auto">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-black text-xs">實驗 1：虹膜與瞳孔的光圈控制</span>
+                        <span id="light-level-badge" class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">⛅ 一般室內光 (50%) • 瞳孔約 4.5 mm</span>
+                    </div>
+                    <h3 class="text-xl font-black text-slate-800 mb-1">☀️ 手電筒光線強弱與瞳孔變化</h3>
+                    <p class="text-sm text-slate-600 mb-4">
+                        有顏色的<strong>虹膜</strong>就像自動窗簾，中央黑色的<strong>瞳孔</strong>是進光通道。把環境調暗或調亮，看看瞳孔直徑會怎麼變化！
+                    </p>
+                </div>
+
+                <!-- 互動瞳孔模擬舞台 -->
+                <div id="pupil-stage" class="relative rounded-2xl h-64 flex flex-col items-center justify-center overflow-hidden transition-colors duration-300 border-2 border-slate-200 mb-5" style="background-color: #334155;">
                         <div id="light-glow" class="absolute inset-0 pointer-events-none transition-opacity duration-300" style="background: radial-gradient(circle, rgba(254,240,138,0.4) 0%, transparent 70%); opacity: 0.5;"></div>
 
                         <!-- 正面大眼球 SVG -->
@@ -700,40 +725,36 @@
                         </div>
                     </div>
 
-                    <!-- 亮度控制滑桿 -->
-                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                        <div class="flex justify-between text-xs font-bold text-slate-600 mb-2">
-                            <span>🌙 暗房看電影 (0%)</span>
-                            <span>☀️ 戶外大太陽 (100%)</span>
-                        </div>
-                        <input type="range" id="light-slider" min="0" max="100" value="50" oninput="updateLightLab(this.value)" class="custom-slider w-full">
-                        <div class="flex gap-2 mt-3">
-                            <button type="button" onclick="setLightValue(8)" class="flex-1 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition">🌙 暗房看電影</button>
-                            <button type="button" onclick="setLightValue(50)" class="flex-1 py-2 rounded-xl bg-blue-100 text-blue-800 text-xs font-bold hover:bg-blue-200 transition">⛅ 一般室內</button>
-                            <button type="button" onclick="setLightValue(95)" class="flex-1 py-2 rounded-xl bg-amber-400 text-slate-900 text-xs font-bold hover:bg-amber-300 transition">☀️ 戶外大太陽</button>
-                        </div>
+                <!-- 亮度控制滑桿 -->
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div class="flex justify-between text-xs font-bold text-slate-600 mb-2">
+                        <span>🌙 暗房看電影 (0%)</span>
+                        <span>☀️ 戶外大太陽 (100%)</span>
+                    </div>
+                    <input type="range" id="light-slider" min="0" max="100" value="50" oninput="updateLightLab(this.value)" class="custom-slider w-full">
+                    <div class="flex gap-2 mt-3">
+                        <button type="button" onclick="setLightValue(8)" class="flex-1 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition">🌙 暗房看電影</button>
+                        <button type="button" onclick="setLightValue(50)" class="flex-1 py-2 rounded-xl bg-blue-100 text-blue-800 text-xs font-bold hover:bg-blue-200 transition">⛅ 一般室內</button>
+                        <button type="button" onclick="setLightValue(95)" class="flex-1 py-2 rounded-xl bg-amber-400 text-slate-900 text-xs font-bold hover:bg-amber-300 transition">☀️ 戶外大太陽</button>
                     </div>
                 </div>
+            </div>
 
-                <!-- ==================== 實驗二：晶狀體看遠看近自動對焦測試 (嚴格鎖定視網膜成像) ==================== -->
-                <div class="bg-white rounded-3xl border-2 border-blue-100 shadow-xl p-6 flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between gap-2 mb-2">
-                            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs">實驗 2：晶狀體遠近自動對焦</span>
-                            <span id="focus-level-badge" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">✅ 距離 100 cm • 精準成像於視網膜</span>
-                        </div>
-                        <h3 class="text-xl font-black text-slate-800 mb-1">🐝 晶狀體「看遠看近」自動變厚變薄對焦</h3>
-                        <p class="text-sm text-slate-600 mb-4">
-                            不論小蜜蜂飛近或飛遠，健康的<strong>晶狀體</strong>會自動變厚或變薄，讓折射後的光線交會點與<strong>「倒立小蜜蜂實像」100% 緊貼在視網膜內壁上</strong>！
-                        </p>
+            <!-- ==================== 實驗二：晶狀體看遠看近自動對焦測試 (嚴格鎖定視網膜成像) ==================== -->
+            <div id="lab-panel-focus" class="hidden bg-white rounded-3xl border-2 border-blue-100 shadow-xl p-6 flex flex-col justify-between max-w-3xl mx-auto">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs">實驗 2：晶狀體遠近自動對焦</span>
+                        <span id="focus-level-badge" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">✅ 距離 100 cm • 精準成像於視網膜</span>
                     </div>
+                    <h3 class="text-xl font-black text-slate-800 mb-1">🐝 晶狀體「看遠看近」自動變厚變薄對焦</h3>
+                    <p class="text-sm text-slate-600 mb-4">
+                        不論小蜜蜂飛近或飛遠，健康的<strong>晶狀體</strong>會自動變厚或變薄，讓折射後的光線交會點與<strong>「倒立小蜜蜂實像」100% 緊貼在視網膜內壁上</strong>！
+                    </p>
+                </div>
 
-                    <!-- 互動對焦光路 SVG 舞台
-                         幾何嚴格鎖定：
-                         眼球中心 (382, 115)
-                         鞏膜外圓半徑 R=84 -> 右側頂點 X = 382 + 84 = 466
-                         視網膜內壁半徑 R=78 -> 右側黃斑部焦點嚴格位於 X = 382 + 78 = 460, Y = 115 -->
-                    <div class="relative rounded-2xl h-64 bg-slate-900 flex flex-col items-center justify-center overflow-hidden border-2 border-slate-200 mb-5 px-2">
+                <!-- 互動對焦光路 SVG 舞台 -->
+                <div class="relative rounded-2xl h-64 bg-slate-900 flex flex-col items-center justify-center overflow-hidden border-2 border-slate-200 mb-5 px-2">
                         <!-- 左上角：大腦視覺畫面小視窗 -->
                         <div class="absolute top-2.5 left-2.5 bg-slate-800/95 border border-slate-600 rounded-xl px-3 py-1.5 flex items-center gap-2.5 z-10 shadow-md">
                             <div class="w-9 h-9 rounded-lg bg-sky-950 border border-sky-400/50 flex items-center justify-center text-xl">
@@ -745,30 +766,26 @@
                             </div>
                         </div>
 
-                        <svg viewBox="0 0 530 230" class="w-full h-full">
-                            <!-- 視覺主光軸基準線 -->
-                            <line x1="15" y1="115" x2="505" y2="115" stroke="#334155" stroke-width="1" stroke-dasharray="4 4"/>
+                        <!-- 實驗二：精準視網膜成像光路 SVG -->
+                        <svg viewBox="0 0 520 230" class="w-full h-full">
+                            <!-- 主光軸虛線 -->
+                            <line x1="15" y1="115" x2="500" y2="115" stroke="#334155" stroke-width="1" stroke-dasharray="4 4"/>
 
-                            <!-- 左側：可移動的小蜜蜂目標物 -->
+                            <!-- 移動中的目標物：小蜜蜂 -->
                             <g id="focus-bee" transform="translate(130, 115)">
-                                <circle cx="0" cy="0" r="22" fill="#fef08a" opacity="0.18"/>
+                                <circle cx="0" cy="0" r="22" fill="#facc15" opacity="0.18"/>
                                 <text x="0" y="9" text-anchor="middle" font-size="28">🐝</text>
-                                <text id="focus-bee-dist-label" x="0" y="34" text-anchor="middle" fill="#fde047" font-size="11" font-weight="bold">距離 100cm</text>
+                                <text id="focus-bee-dist-label" x="0" y="34" text-anchor="middle" fill="#fde047" font-size="10.5" font-weight="bold">距離 100cm</text>
                             </g>
 
-                            <!-- 右側：嚴格幾何眼球剖面 (圓心 cx=382, cy=115, 視網膜內壁半徑 r=78 -> 最右側視網膜內壁精確位於 X=460, Y=115) -->
-                            <!-- 鞏膜外層 (白色, r=84, 最右端 X=466) -->
+                            <!-- 眼球剖面外殼 (圓心 X=382, Y=115, 視網膜內壁 r=78 -> 黃斑部頂點精準位於 X=460, Y=115) -->
                             <path d="M 322 56 A 84 84 0 1 1 322 174" fill="#0f172a" stroke="#f8fafc" stroke-width="6" stroke-linecap="round"/>
-                            <!-- 脈絡膜中層 (暗紅, r=81, 最右端 X=463) -->
-                            <path d="M 325 58 A 81 81 0 1 1 325 172" fill="none" stroke="#991b1b" stroke-width="3" stroke-linecap="round"/>
-                            <!-- 視網膜感光內壁 (橘紅色, r=78, 最右端精確通過 X=460, Y=115) -->
+                            <!-- 視網膜內壁 -->
                             <path d="M 328 60 A 78 78 0 1 1 328 170" fill="none" stroke="#f97316" stroke-width="4.5" stroke-linecap="round"/>
                             <!-- 角膜前弧 -->
                             <path d="M 322 56 C 286 82, 286 148, 322 174" fill="rgba(186, 230, 253, 0.12)" stroke="#7dd3fc" stroke-width="3.5"/>
 
-                            <!-- 光線折射軌跡：
-                                 前段：小蜜蜂 (beeX, 115) -> 晶狀體上下緣 (328, 76) 與 (328, 154)
-                                 後段：晶狀體 (328, 76/154) -> 嚴格匯聚於視網膜內壁頂點 (460, 115) -->
+                            <!-- 光線折射軌跡：前段 (小蜜蜂 -> 晶狀體 X=328)，後段 (晶狀體 -> 視網膜內壁 X=460, Y=115) -->
                             <polygon id="light-rays-front" points="130,115 328,76 328,154" fill="rgba(250, 204, 21, 0.2)" stroke="#facc15" stroke-width="1.5"/>
                             <polygon id="light-rays-back" points="328,76 460,115 328,154" fill="rgba(56, 189, 248, 0.28)" stroke="#38bdf8" stroke-width="2"/>
                             <line id="light-ray-center" x1="130" y1="115" x2="460" y2="115" stroke="#fde047" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.85"/>
@@ -778,10 +795,8 @@
 
                             <!-- 視網膜內壁 (X=460, Y=115) 上的清晰焦點與倒立小蜜蜂實像 -->
                             <g transform="translate(460, 115)">
-                                <!-- 焦點精準落在視網膜線條 X=460 上 -->
                                 <circle cx="0" cy="0" r="8" fill="#22c55e" class="animate-ping" opacity="0.75"/>
                                 <circle cx="0" cy="0" r="4" fill="#fde047" stroke="#15803d" stroke-width="1.5"/>
-                                <!-- 緊貼視網膜內壁表面 (X=454) 的倒立小蜜蜂實像 -->
                                 <g transform="translate(-6, 0) scale(1, -1)">
                                     <text x="0" y="6" text-anchor="middle" font-size="16">🐝</text>
                                 </g>
@@ -800,25 +815,23 @@
                         </div>
                     </div>
 
-                    <!-- 遠近距離控制滑桿 -->
-                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                        <div class="flex justify-between text-xs font-bold text-slate-600 mb-2">
-                            <span>🏞️ 遠處 600cm (晶狀體變薄)</span>
-                            <span>🔍 近處 15cm (晶狀體變厚)</span>
-                        </div>
-                        <input type="range" id="focus-slider" min="0" max="100" value="50" oninput="updateFocusLab(this.value)" class="custom-slider w-full">
-                        <div class="flex gap-2 mt-3">
-                            <button type="button" onclick="setFocusValue(5)" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">🏞️ 看遠處 (600cm)</button>
-                            <button type="button" onclick="setFocusValue(50)" class="flex-1 py-2 rounded-xl bg-blue-100 text-blue-800 text-xs font-bold hover:bg-blue-200 transition">🐝 中距離 (100cm)</button>
-                            <button type="button" onclick="setFocusValue(95)" class="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition">🔍 看近處 (15cm)</button>
-                        </div>
+                <!-- 遠近距離控制滑桿 -->
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div class="flex justify-between text-xs font-bold text-slate-600 mb-2">
+                        <span>🏞️ 遠處 600cm (晶狀體變薄)</span>
+                        <span>🔍 近處 15cm (晶狀體變厚)</span>
+                    </div>
+                    <input type="range" id="focus-slider" min="0" max="100" value="50" oninput="updateFocusLab(this.value)" class="custom-slider w-full">
+                    <div class="flex gap-2 mt-3">
+                        <button type="button" onclick="setFocusValue(5)" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">🏞️ 看遠處 (600cm)</button>
+                        <button type="button" onclick="setFocusValue(50)" class="flex-1 py-2 rounded-xl bg-blue-100 text-blue-800 text-xs font-bold hover:bg-blue-200 transition">🐝 中距離 (100cm)</button>
+                        <button type="button" onclick="setFocusValue(95)" class="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition">🔍 看近處 (15cm)</button>
                     </div>
                 </div>
-
             </div>
 
             <!-- ==================== 實驗三：為什麼會近視？眼軸變長與凹透鏡矯正模擬 ==================== -->
-            <div class="bg-white rounded-3xl border-2 border-indigo-200 shadow-xl p-6 sm:p-8">
+            <div id="lab-panel-myopia" class="hidden bg-white rounded-3xl border-2 border-indigo-200 shadow-xl p-6 sm:p-8">
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                     <div>
                         <div class="flex items-center flex-wrap gap-2 mb-1">
@@ -1072,8 +1085,14 @@
     </main>
 
     <!-- 頁尾 -->
-    <footer class="mt-auto py-4 text-center text-xs text-slate-400 border-t border-blue-100/60 bg-white/50">
-        專為親子共學設計的 3D 眼球構造互動剖析與光學實驗室 • 對照 4D Master 32-Parts 實體玩具模型
+    <footer class="mt-auto py-4 px-4 text-center text-xs text-slate-400 border-t border-blue-100/60 bg-white/50 space-y-2">
+        <div class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/90 border border-blue-200 text-blue-700 font-bold shadow-sm">
+            <span>📱</span>
+            <span>iPhone 專屬小提示：點擊 Safari 下方「分享 ⬆️」→「加入主畫面」，就能用專屬 3D 眼球圖示（IMG_8435.jpeg）全螢幕開啟喔！</span>
+        </div>
+        <div>
+            專為親子共學設計的 3D 眼球構造互動剖析與光學實驗室 • 對照 4D Master 32-Parts 實體玩具模型
+        </div>
     </footer>
 
     <!-- ==================== JavaScript 完整穩定邏輯 ==================== -->
@@ -1470,6 +1489,21 @@
         }
 
         // ==================== 頁籤 2：光學三大互動實驗室 ====================
+
+        function switchLabSubTab(sub) {
+            ['light', 'focus', 'myopia'].forEach(s => {
+                const panel = document.getElementById(`lab-panel-${s}`);
+                const btn = document.getElementById(`lab-subtab-${s}`);
+                if (!panel || !btn) return;
+                if (s === sub) {
+                    panel.classList.remove('hidden');
+                    btn.className = 'flex-1 sm:flex-initial px-4 py-2.5 rounded-2xl font-black text-xs sm:text-sm transition bg-blue-600 text-white shadow-sm';
+                } else {
+                    panel.classList.add('hidden');
+                    btn.className = 'flex-1 sm:flex-initial px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-700';
+                }
+            });
+        }
 
         // 【實驗 1】手電筒光線強弱與瞳孔變化
         function updateLightLab(val) {
