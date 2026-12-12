@@ -1022,7 +1022,7 @@
                         <span class="text-2xl">⭐</span>
                         <div>
                             <div class="text-xs font-bold text-amber-100">目前得分</div>
-                            <div id="quiz-score" class="text-xl font-black">0 / 6</div>
+                            <div id="quiz-score" class="text-xl font-black">0 / 5</div>
                         </div>
                     </div>
                 </div>
@@ -1031,13 +1031,13 @@
                 <div id="quiz-container" class="p-6 sm:p-8">
                     <!-- 進度條 -->
                     <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-2">
-                        <span id="quiz-progress-text">第 1 題，共 6 題</span>
+                        <span id="quiz-progress-text">第 1 題，共 5 題</span>
                         <button type="button" onclick="speakQuizQuestion()" class="text-blue-600 hover:underline flex items-center gap-1 font-bold">
                             <span>🔊</span> 語音唸題目給孩子聽
                         </button>
                     </div>
                     <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-6">
-                        <div id="quiz-progress-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 16.6%;"></div>
+                        <div id="quiz-progress-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 20%;"></div>
                     </div>
 
                     <!-- 題目文字 -->
@@ -1252,49 +1252,318 @@
             { title: '🧠 影像的捕手與傳遞者', keys: ['muscle', 'retina', 'opticNerve'] }
         ];
 
-        // 親子問答題庫 (6 題精選)
+        // 親子問答題庫（共 50 題，每次隨機抽出 5 題且選項隨機打亂）
+        const QUIZ_PER_ROUND = 5;
         const QUIZ_QUESTIONS = [
+            // --- 第 1 ~ 20 題 ---
             {
-                q: '1. 在 3D 眼球玩具中，哪一個構造像「透明果凍氣球」一樣，填滿眼球內部並把眼球撐得圓圓的？',
+                q: '在 3D 眼球玩具中，哪一個構造像「透明果凍氣球」一樣，填滿眼球內部並把眼球撐得圓圓的？',
                 options: ['⑦ 玻璃體 (Vitreous Humor)', '③ 淚腺 (Lacrimal Gland)', '⑨ 眼外肌 (Muscle)', '⑤ 瞳孔 (Pupil)'],
                 answer: 0,
                 explanation: '答對了！玻璃體就像透明果凍氣球一樣，可以撐起眼球並緩衝外力撞擊喔！'
             },
             {
-                q: '2. 當我們走進暗暗的電影院時，眼睛中間黑色的「瞳孔」會發生什麼變化？',
+                q: '當我們走進暗暗的電影院時，眼睛中間黑色的「瞳孔」會發生什麼變化？',
                 options: ['瞳孔會放大，讓更多光線進來', '瞳孔會縮小，避免刺眼', '瞳孔會變成正方形', '完全不會變化'],
                 answer: 0,
                 explanation: '太聰明了！在暗處時，虹膜會拉開讓瞳孔放大，這樣才能收集更多微弱的光線看清東西！'
             },
             {
-                q: '3. 健康的眼睛不管是看遠方還是看近處，「晶狀體」自動變厚或變薄後，會把清晰的倒立實像準確投射在哪裡？',
+                q: '當我們從室內走到戶外大太陽底下時，眼睛的「瞳孔」會怎麼反應？',
+                options: ['瞳孔會縮小，避免強光刺傷視網膜', '瞳孔會放大到最大', '瞳孔會暫時消失', '瞳孔會變成藍色'],
+                answer: 0,
+                explanation: '答對了！強光下虹膜會收縮讓瞳孔變小，減少進光量來保護眼睛內部！'
+            },
+            {
+                q: '健康的眼睛不管是看遠方還是看近處，「晶狀體」自動變厚或變薄後，會把清晰的倒立實像準確投射在哪裡？',
                 options: ['角膜外面', '⑩ 視網膜 (Retina) 內壁上', '眉毛上面', '淚腺裡面'],
                 answer: 1,
                 explanation: '沒錯！就像相機對焦一樣，清晰的倒立實像一定要 100% 精準落在最內層的「視網膜」上，我們才看得清楚！'
             },
             {
-                q: '4. 如果長時間太近看手機或看書，導致眼球「眼軸變長」變成「近視」，這時候看遠方的光線會聚焦在哪裡？',
+                q: '如果長時間太近看手機或看書，導致眼球「眼軸變長」變成「近視」，這時候看遠方的光線會聚焦在哪裡？',
                 options: ['提早掉在視網膜「前方」，導致畫面模糊', '飛到腦袋後面', '停在眼皮外面', '完全不會進入眼睛'],
                 answer: 0,
-                explanation: '太棒了！近視是因為眼軸變長，讓遠方光線提早聚焦在「視網膜前方」，所以需要配戴「凹透鏡」眼鏡先把光線發散，把焦點推回視網膜上！'
+                explanation: '太棒了！近視是因為眼軸變長，讓遠方光線提早聚焦在「視網膜前方」，所以看遠處會模糊不清！'
             },
             {
-                q: '5. 眼球上方有一小塊褐色像桑椹顆粒一樣的「淚腺」，請問它的秘密任務是什麼？',
+                q: '近視眼鏡使用的是哪一種鏡片，可以先把光線微幅發散，把焦點推回視網膜上？',
+                options: ['凸透鏡（放大鏡）', '凹透鏡（中間薄、兩邊厚）', '平面玻璃片', '太陽眼鏡偏光片'],
+                answer: 1,
+                explanation: '答對了！近視眼鏡是「凹透鏡」，能先把平行光稍微發散，讓焦點重新精準落在視網膜內壁上！'
+            },
+            {
+                q: '眼球上方有一小塊褐色像桑椹顆粒一樣的「淚腺」，請問它的秘密任務是什麼？',
                 options: ['拉動眼球上下左右轉動', '像自動灑水器一樣製造淚水滋潤眼睛', '把視覺信號傳給大腦', '當作眼球的白色硬殼盔甲'],
                 answer: 1,
                 explanation: '答對囉！淚腺是眼睛的自動灑水器，分泌淚水幫眼睛洗澡、殺菌並保持濕潤！'
             },
             {
-                q: '6. 當「視網膜」像相機底片一樣拍下畫面後，是誰像「超高速網路線」一樣把信號傳送給大腦？',
+                q: '當「視網膜」像相機底片一樣拍下畫面後，是誰像「超高速網路線」一樣把信號傳送給大腦？',
                 options: ['① 角膜 (Cornea)', '⑥ 晶狀體 (Lens)', '⑪ 視神經 (Optic Nerve)', '⑧ 脈絡膜 (Choroid)'],
                 answer: 2,
                 explanation: '滿分通過！眼球最後方的視神經就是連接眼睛與大腦的超高速網路線！'
+            },
+            {
+                q: '眼球最前端像「手機螢幕保護貼」一樣透明、負責擋住灰塵並做第一道光線折射的是哪個部位？',
+                options: ['① 角膜 (Cornea)', '② 鞏膜 (Sclera)', '⑩ 視網膜 (Retina)', '⑦ 玻璃體 (Vitreous Humor)'],
+                answer: 0,
+                explanation: '答對了！角膜是眼球最前面的透明防護罩，既能保護眼睛又能幫忙折射光線！'
+            },
+            {
+                q: '我們俗稱的「眼白」，摸起來很堅韌、像「超人盔甲」一樣保護整個眼球形狀的是哪一個構造？',
+                options: ['④ 虹膜 (Iris)', '② 鞏膜 (Sclera)', '⑥ 晶狀體 (Lens)', '③ 淚腺 (Lacrimal Gland)'],
+                answer: 1,
+                explanation: '答對了！鞏膜就是白色的硬殼外層，負責維持眼球圓圓的形狀並保護內部組織！'
+            },
+            {
+                q: '外國人的眼睛常是藍色或綠色，我們的眼睛多是深褐色，請問決定眼睛顏色的是哪一個構造？',
+                options: ['⑤ 瞳孔 (Pupil)', '① 角膜 (Cornea)', '④ 虹膜 (Iris)', '⑧ 脈絡膜 (Choroid)'],
+                answer: 2,
+                explanation: '沒錯！虹膜裡含有不同的色素，決定了眼睛的顏色，同時它也是控制瞳孔大小的自動窗簾！'
+            },
+            {
+                q: '我們不用轉頭，眼球就能自由地往上看、往下看、向左向右轉，是靠哪一個構造像「操縱繩」一樣拉動眼球？',
+                options: ['⑨ 眼外肌 (Extraocular Muscle)', '⑪ 視神經 (Optic Nerve)', '⑥ 晶狀體 (Lens)', '③ 淚腺 (Lacrimal Gland)'],
+                answer: 0,
+                explanation: '太棒了！眼球外面有 6 條眼外肌，就像靈活的操縱繩一樣精準控制眼球轉動！'
+            },
+            {
+                q: '哪一個構造布滿豐富的微血管，負責運送養分給眼睛，還像「相機暗房」一樣吸收多餘反光？',
+                options: ['① 角膜 (Cornea)', '⑧ 脈絡膜 (Choroid)', '⑤ 瞳孔 (Pupil)', '③ 淚腺 (Lacrimal Gland)'],
+                answer: 1,
+                explanation: '答對了！脈絡膜位於鞏膜和視網膜之間，既是營養補給站，也是讓成像更清晰的相機暗房！'
+            },
+            {
+                q: '當我們從看「遠方大樹」切換成看「近處書本」時，眼睛裡的「晶狀體」會怎麼變化？',
+                options: ['變厚凸起，加強折射力', '變薄拉平，減弱折射力', '變成不透明的白色', '往前掉出眼球外'],
+                answer: 0,
+                explanation: '好厲害！看近物時睫狀肌會收縮，讓晶狀體「變厚凸起」加強折射，才能把焦點拉回視網膜上！'
+            },
+            {
+                q: '當我們看遠方風景休息時，眼睛裡的「晶狀體」會呈現什麼狀態？',
+                options: ['用力變厚', '放鬆變薄', '快速旋轉', '分成兩半'],
+                answer: 1,
+                explanation: '答對了！看遠方時睫狀肌會放鬆、晶狀體變薄，這也是為什麼看遠處能讓眼睛真正休息！'
+            },
+            {
+                q: '光線經過晶狀體投射在「視網膜」上時，畫面其實是上下顛倒的「倒立實像」，為什麼我們看到的卻是正的？',
+                options: ['因為眼球會自動倒立', '因為大腦收到信號後會幫我們自動解讀成正立的畫面', '因為眼皮會把畫面翻轉', '因為淚水會折射回來'],
+                answer: 1,
+                explanation: '太聰明了！視網膜拍下的是倒立實像，傳給大腦後，大腦會瞬間幫我們修正成正立又清晰的立體世界！'
+            },
+            {
+                q: '為了預防近視，眼科醫師建議大家平常看書或用平板時，要遵守哪一個「護眼黃金法則」？',
+                options: ['用眼 30 分鐘、休息 10 分鐘', '用眼 3 小時、休息 1 分鐘', '關燈躲在被窩裡看書', '眼睛貼著螢幕越近越好'],
+                answer: 0,
+                explanation: '答對了！「用眼 30 分鐘、休息 10 分鐘」，並多到戶外看遠方，是保護眼睛最棒的方法！'
+            },
+            {
+                q: '正常成人的眼球前後長度（眼軸）大約是 24 毫米（mm），如果眼軸每多拉長 1 mm，近視大約會加深幾度？',
+                options: ['約 10 度', '約 50 度', '約 300 度', '完全不會加深'],
+                answer: 2,
+                explanation: '答對了！眼軸每拉長 1 mm，近視就會加深約 300 度，所以千萬不要讓眼球一直處於緊繃拉長的狀態喔！'
+            },
+            {
+                q: '在 3D 眼球模型中，哪一個構造就像「自動變焦對焦鏡頭」，拿起來透過它看字還會有放大鏡的效果？',
+                options: ['⑥ 晶狀體 (Lens)', '② 鞏膜 (Sclera)', '⑨ 眼外肌 (Muscle)', '⑪ 視神經 (Optic Nerve)'],
+                answer: 0,
+                explanation: '沒錯！晶狀體是一個透明有彈性的雙凸透鏡，就像自動變焦鏡頭一樣！'
+            },
+            {
+                q: '眼球裡面真正負責「感光拍照」、布滿視錐與視桿感光細胞，就像相機底片一樣的是哪個構造？',
+                options: ['① 角膜 (Cornea)', '⑩ 視網膜 (Retina)', '⑦ 玻璃體 (Vitreous Humor)', '③ 淚腺 (Lacrimal Gland)'],
+                answer: 1,
+                explanation: '答對了！視網膜上有滿滿的感光細胞，能把光線與色彩轉換成神經電信號傳給大腦！'
+            },
+
+            // --- 第 21 ~ 50 題 ---
+            {
+                q: '光線進入眼睛時，會按照正確的順序經過幾個透明構造，請問「第一站」最先遇到的是誰？',
+                options: ['① 角膜 (Cornea)', '⑥ 晶狀體 (Lens)', '⑦ 玻璃體 (Vitreous Humor)', '⑩ 視網膜 (Retina)'],
+                answer: 0,
+                explanation: '答對了！光線的旅行路線是：角膜 → 瞳孔 → 晶狀體 → 玻璃體 → 視網膜！'
+            },
+            {
+                q: '每顆眼球外面總共有幾條「眼外肌」，像操縱繩一樣合作讓眼球上下左右轉動？',
+                options: ['2 條', '4 條', '6 條', '12 條'],
+                answer: 2,
+                explanation: '太厲害了！每隻眼睛外面都有 6 條眼外肌精密配合，才能讓我們靈活轉動眼球！'
+            },
+            {
+                q: '視網膜上負責幫我們分辨紅、綠、藍等「繽紛色彩」的感光細胞叫什麼名字？',
+                options: ['視錐細胞', '視桿細胞', '紅血球', '白血球'],
+                answer: 0,
+                explanation: '答對了！「視錐細胞」負責在明亮處看清細節和彩色世界喔！'
+            },
+            {
+                q: '當晚上關燈、環境很暗的時候，視網膜上主要靠哪一種細胞幫我們看清物體的黑白輪廓？',
+                options: ['視桿細胞', '視錐細胞', '味覺細胞', '肌肉細胞'],
+                answer: 0,
+                explanation: '好聰明！「視桿細胞」對微弱光線非常敏感，專門負責暗處的夜間視覺！'
+            },
+            {
+                q: '視網膜正中央有一個視覺最敏銳、專門負責看清細小文字的黃金區域，叫做什麼？',
+                options: ['黃斑部', '黑洞區', '白斑部', '藍光區'],
+                answer: 0,
+                explanation: '沒錯！黃斑部聚集了最多的視錐細胞，是我們看東西最清楚的核心地帶！'
+            },
+            {
+                q: '視神經離開眼球的那個交接點上「沒有感光細胞」，光線照到這裡會看不到，這個地方叫做什麼？',
+                options: ['盲點', '亮點', '焦點', '起點'],
+                answer: 0,
+                explanation: '答對了！因為視神經要從這裡穿出眼球連到大腦，沒有感光細胞，所以稱為「盲點」！'
+            },
+            {
+                q: '為什麼我們平常眨眼的時候，不會覺得眼睛乾巴巴的？',
+                options: ['眼皮像雨刷一樣，把淚水均勻塗抹在角膜上', '眼球裡面有裝小水龍頭', '空氣裡的水會自己流進去', '睫毛會分泌油漆'],
+                answer: 0,
+                explanation: '答對囉！眼皮就像汽車雨刷，每次眨眼都會把淚水均勻刷過角膜，保持濕潤又乾淨！'
+            },
+            {
+                q: '為什麼人類要長「兩隻眼睛」在臉的前方，而不是只長一隻眼睛？',
+                options: ['兩隻眼睛能產生立體視覺，準確判斷遠近距離', '只是為了對稱好看而已', '一隻眼睛睡覺時，另一隻可以站崗', '可以同時看到後腦勺'],
+                answer: 0,
+                explanation: '太棒了！兩隻眼睛看東西的角度稍微不同，大腦把兩個畫面合起來，就能判斷物體的遠近和立體感！'
+            },
+            {
+                q: '如果看書或寫功課時，眼睛和書本之間應該保持大約多遠的距離，才不容易近視？',
+                options: ['約 35 到 40 公分', '約 10 公分', '約 5 公分', '貼在書本上'],
+                answer: 0,
+                explanation: '答對了！保持 35～40 公分（大約一個手臂前臂的長度）是對眼睛最輕鬆的閱讀距離！'
+            },
+            {
+                q: '研究發現，小朋友每天到戶外活動、接觸自然陽光至少多久，最能有效預防近視？',
+                options: ['約 120 分鐘（2 小時）', '5 分鐘就好', '完全不要出門', '只要晚上出門就好'],
+                answer: 0,
+                explanation: '好厲害！戶外自然光能促進眼睛分泌「多巴胺」，幫助抑制眼軸變長，每天戶外活動 2 小時超護眼！'
+            },
+            {
+                q: '當有小灰塵或沙子不小心跑進眼睛裡時，下面哪一種做法才是最正確安全的？',
+                options: ['閉眼讓淚水自然沖出，或用乾淨生理食鹽水沖洗', '用力揉眼睛把沙子壓碎', '用鉛筆把沙子挑出來', '用力吹熱風'],
+                answer: 0,
+                explanation: '答對了！用力揉眼睛會把角膜刮傷，應該讓淚水沖出來，如果還是不舒服要找眼科醫師喔！'
+            },
+            {
+                q: '大太陽底下出門玩，為什麼有時候需要戴「抗 UV 太陽眼鏡」？',
+                options: ['阻擋紫外線，保護晶狀體和視網膜不受傷害', '為了讓世界變成全黑的', '讓瞳孔變更大', '防止眉毛被曬黑'],
+                answer: 0,
+                explanation: '答對了！強烈紫外線會傷害眼睛內部的晶狀體與視網膜，合格的抗 UV 太陽眼鏡就像眼睛的防曬乳！'
+            },
+            {
+                q: '「瞳孔」看起來黑黑的，請問它其實是什麼構造？',
+                options: ['虹膜中間的一個透光圓孔，因為眼球內部像暗房所以看起來黑黑的', '一顆黑色的塑膠鈕扣', '一塊黑色的墨水', '黑色的骨頭'],
+                answer: 0,
+                explanation: '太聰明了！瞳孔其實不是實體，而是一個讓光線進入眼球內部的通道喔！'
+            },
+            {
+                q: '有一種視力問題叫「散光（亂視）」，通常是因為角膜或晶狀體的形狀不平整，像什麼球一樣？',
+                options: ['像橄欖球一樣微橢圓，導致光線無法聚在同一個點', '像正方形積木', '像三角形飯糰', '像呼拉圈'],
+                answer: 0,
+                explanation: '答對了！正常角膜像圓圓的籃球，散光的角膜比較像橄欖球，所以看東西容易有重影或毛邊！'
+            },
+            {
+                q: '「遠視」的眼睛通常眼軸比較短，看近的東西時，光線的焦點會落在哪裡？',
+                options: ['視網膜的「後方」', '視網膜的「前方」', '角膜的前面', '耳朵旁邊'],
+                answer: 0,
+                explanation: '沒錯！近視焦點在視網膜「前方」，遠視則是焦點落在視網膜「後方」喔！'
+            },
+            {
+                q: '阿公阿嬤年紀大了，看報紙小字時常常要把報紙拿得很遠才看得到，這是因為「晶狀體」發生了什麼變化？',
+                options: ['晶狀體彈性變差，看近時比較難變厚對焦（老花眼）', '晶狀體不見了', '眼外肌變長了', '角膜變成不透明'],
+                answer: 0,
+                explanation: '答對了！這就是「老花眼」，是每個人年紀大了之後晶狀體彈性變弱的自然現象！'
+            },
+            {
+                q: '下面哪一種顏色的蔬果富含「葉黃素」，就像幫視網膜黃斑部戴上天然的保護傘？',
+                options: ['深綠色蔬菜（如菠菜、花椰菜）與玉米、蛋黃', '汽水和洋芋片', '棒棒糖和棉花糖', '白開水和冰塊'],
+                answer: 0,
+                explanation: '答對了！菠菜、地瓜葉、花椰菜、玉米和蛋黃都有豐富的葉黃素，多吃對眼睛超棒！'
+            },
+            {
+                q: '胡蘿蔔和木瓜裡面含有豐富的哪一種營養素，如果缺乏的話晚上在暗處會容易看不清楚（夜盲症）？',
+                options: ['維生素 A', '維生素 Z', '碳酸鈣', '食鹽'],
+                answer: 0,
+                explanation: '太棒了！維生素 A 是視網膜感光細胞很重要的原料，能幫助我們在暗處維持好視力！'
+            },
+            {
+                q: '為什麼坐車或搭公車在搖晃的時候，不可以低頭看書或滑手機？',
+                options: ['車子晃動會讓晶狀體一直瘋狂重新對焦，眼睛超容易疲勞近視', '書本上的字會掉下來', '車子會因此開得比較慢', '手機會沒電'],
+                answer: 0,
+                explanation: '答對了！在晃動的車上看近物，睫狀肌和晶狀體得不停用力調節，很快就會頭暈又傷眼！'
+            },
+            {
+                q: '為什麼晚上睡覺前，不可以關掉房間大燈、躲在被窩裡偷看平板或手機？',
+                options: ['黑暗中瞳孔會放大，讓更多螢幕強光直接衝進視網膜', '棉被會把螢幕壓壞', '手機在暗處會變重', '眼睛會發光'],
+                answer: 0,
+                explanation: '沒錯！環境太暗時瞳孔會放大，這時候看亮晶晶的螢幕，強光會毫無防備地直射視網膜，非常傷眼！'
+            },
+            {
+                q: '我們眼睛周圍長著一排排的「眼睫毛」，請問它們的主要功能是什麼？',
+                options: ['像小掃把和警報器一樣，幫忙擋住灰塵、汗水和小蟲子', '幫忙把光線放大', '讓眼睛可以飛起來', '用來聽聲音'],
+                answer: 0,
+                explanation: '答對囉！眼睫毛只要一碰到異物，就會立刻觸發眨眼反射，保護眼球不受傷！'
+            },
+            {
+                q: '如果發現眼球「眼白（鞏膜）」的地方變得紅紅的、充滿血絲，可能是什麼原因造成的？',
+                options: ['睡眠不足、眼睛太疲勞，或受到過敏與細菌感染發炎', '喝太多草莓牛奶', '看太多紅綠燈', '虹膜掉色了'],
+                answer: 0,
+                explanation: '答對了！眼白上的微血管在眼睛疲勞或發炎時會擴張充血，這時候要好好休息或看醫師喔！'
+            },
+            {
+                q: '請問「睫狀肌」是負責拉動並控制哪一個構造變厚或變薄的小幫手？',
+                options: ['⑥ 晶狀體 (Lens)', '③ 淚腺 (Lacrimal Gland)', '⑪ 視神經 (Optic Nerve)', '② 鞏膜 (Sclera)'],
+                answer: 0,
+                explanation: '太厲害了！睫狀肌就像控制晶狀體的彈簧肌肉，看近時會用力收縮，看遠時才會放鬆休息！'
+            },
+            {
+                q: '當我們長時間盯著電腦或平板忘記眨眼時，眼睛最容易出現什麼感覺？',
+                options: ['眼睛乾澀、痠痛、覺得刺刺的', '眼睛會變大兩倍', '會突然看到紫外線', '睫毛會變長'],
+                answer: 0,
+                explanation: '答對了！專心看螢幕時眨眼次數會變少，淚水蒸發太快就會覺得乾澀不舒服，記得多眨眼休息！'
+            },
+            {
+                q: '如果把整個眼球比喻成一台「數位相機」，請問「視網膜」最像相機的哪一個零件？',
+                options: ['感光元件 / 底片', '相機背帶', '記憶卡外殼', '閃光燈電池'],
+                answer: 0,
+                explanation: '答對了！角膜和晶狀體像鏡頭，虹膜像光圈，視網膜就是負責把畫面拍下來的感光底片！'
+            },
+            {
+                q: '為什麼平常我們看東西時，不會注意到眼睛裡有一個「盲點」？',
+                options: ['因為兩隻眼睛會互相補位，而且大腦會聰明地把畫面補齊', '因為盲點只在睡覺時出現', '因為盲點會自己躲起來', '因為只有大人才有盲點'],
+                answer: 0,
+                explanation: '太聰明了！左眼和右眼的視野重疊，加上大腦超強的修圖能力，讓我們完全感覺不到盲點的存在！'
+            },
+            {
+                q: '「色盲」或「色弱」的人比較難分辨某些顏色（例如紅色和綠色），這通常是哪一種感光細胞的差異造成的？',
+                options: ['視網膜上的「視錐細胞」', '眼球外面的「眼外肌」', '最前面的「角膜」', '製造淚水的「淚腺」'],
+                answer: 0,
+                explanation: '答對了！辨別顏色是視錐細胞的工作，如果其中某種視錐細胞功能不同，就會對特定顏色比較不敏感！'
+            },
+            {
+                q: '正常健康的眼睛如果誤戴了別人的「近視眼鏡（凹透鏡）」，看東西會發生什麼事？',
+                options: ['焦點會跑到視網膜後方，畫面變模糊且容易頭暈傷眼', '視力會瞬間變成超人', '可以看得比望遠鏡還遠', '完全沒有任何感覺'],
+                answer: 0,
+                explanation: '答對了！就像實驗三看到的，正常眼睛戴凹透鏡會讓光線過度發散，千萬不可以亂戴別人的眼鏡喔！'
+            },
+            {
+                q: '在 3D 眼球模型中，哪一個構造裡面布滿深色色素，像「相機暗房」一樣吸收多餘反射光，避免畫面反光模糊？',
+                options: ['⑧ 脈絡膜 (Choroid)', '① 角膜 (Cornea)', '⑦ 玻璃體 (Vitreous Humor)', '③ 淚腺 (Lacrimal Gland)'],
+                answer: 0,
+                explanation: '沒錯！脈絡膜不只提供營養，深色色素還能吸收雜散光線，讓視網膜上的成像超清晰！'
+            },
+            {
+                q: '定期帶眼睛去做視力檢查很重要，一般建議小朋友大約多久檢查一次視力最安心？',
+                options: ['每半年（6 個月）定期檢查一次', '每 10 年檢查一次', '等完全看不清楚黑板再去', '一輩子檢查一次就好'],
+                answer: 0,
+                explanation: '滿分！每半年定期到眼科檢查視力，才能及早發現假性近視並好好保護珍貴的靈魂之窗喔！'
             }
         ];
 
         // 全域狀態變數
         let currentPartKey = 'cornea';
         let labelsVisible = true;
+        let currentQuizSet = [];
         let currentQuizIndex = 0;
         let quizScore = 0;
         let quizAnswered = false;
@@ -1613,8 +1882,6 @@
             const severity = parseInt(slider.value, 10); // 0 = 正常眼軸 24mm, 100 = 重度近視 27mm
 
             // 1. 計算眼球後壁(視網膜)因「眼軸變長」向右拉長的距離
-            // 正常時圓心在 X=372, Y=125，視網膜水平半徑 rx=78 -> 視網膜最右側內壁精確位於 X=450
-            // 當近視 severity 增加時，視網膜水平半徑 rx 變長 (最多增加 +46px，使視網膜後退至 X=496)
             const elongation = (severity / 100) * 46;
             const scleraRx = (84 + elongation).toFixed(1);
             const retinaRx = (78 + elongation).toFixed(1);
@@ -1629,8 +1896,6 @@
             document.getElementById('myopia-lens').setAttribute('rx', lensRx);
 
             // 2. 計算光線匯聚焦點 focalX
-            // 若未戴眼鏡：平行光經晶狀體聚焦於 X=450 (或因晶狀體偏厚略微提前至 442)，而拉長後的視網膜在 currentRetinaX，導致焦點落在視網膜前方！
-            // 若戴上凹透鏡眼鏡：凹透鏡先將光線微幅向外發散，經過晶狀體折射後，焦點完美後移貼合至 currentRetinaX！
             let focalX = 450 - (severity / 100) * 8;
             let midTopY = 88;
             let midBotY = 162;
@@ -1644,7 +1909,6 @@
                 const spread = (severity / 100) * 14;
                 midTopY = 88 - spread;
                 midBotY = 162 + spread;
-                // 凹透鏡將焦點精準推回拉長後的視網膜內壁上
                 focalX = currentRetinaX;
 
                 glassesBtn.className = 'px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-md transition flex items-center gap-1.5 shrink-0 ring-2 ring-blue-300';
@@ -1652,7 +1916,6 @@
             } else {
                 glassesGroup.setAttribute('opacity', wearingMyopiaGlasses ? '1' : '0');
                 if (wearingMyopiaGlasses && severity <= 5) {
-                    // 正常眼睛誤戴近視眼鏡，焦點會跑到視網膜後方
                     focalX = currentRetinaX + 18;
                     midTopY = 82;
                     midBotY = 168;
@@ -1680,7 +1943,6 @@
             const blurCircle = document.getElementById('myopia-blur-circle');
 
             if (currentRetinaX - focalX > 3) {
-                // 焦點落在視網膜前方，光線交叉後繼續發散打在後方視網膜上形成模糊光斑
                 const blurHalfHeight = ((currentRetinaX - focalX) * 0.42).toFixed(1);
                 divergePolygon.setAttribute('points', `${focalX},125 ${currentRetinaX},${125 - blurHalfHeight} ${currentRetinaX},${125 + blurHalfHeight}`);
                 divergePolygon.setAttribute('opacity', '1');
@@ -1761,7 +2023,6 @@
         function toggleMyopiaGlasses() {
             wearingMyopiaGlasses = !wearingMyopiaGlasses;
             const slider = document.getElementById('myopia-slider');
-            // 若在 0 度時直接點「戴上近視眼鏡」，自動將近視滑桿設為 80 讓孩子立刻看到近視矯正效果
             if (wearingMyopiaGlasses && slider && parseInt(slider.value, 10) <= 5) {
                 slider.value = 80;
             }
@@ -1776,7 +2037,33 @@
         }
 
         // ==================== 頁籤 3：親子問答挑戰 (Quiz Mode) ====================
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function pickRandomQuestions(count) {
+            const selected = shuffleArray(QUIZ_QUESTIONS).slice(0, Math.min(count, QUIZ_QUESTIONS.length));
+            return selected.map(item => {
+                const taggedOptions = item.options.map((text, idx) => ({
+                    text,
+                    isCorrect: idx === item.answer
+                }));
+                const shuffledOptions = shuffleArray(taggedOptions);
+                return {
+                    ...item,
+                    options: shuffledOptions.map(o => o.text),
+                    answer: shuffledOptions.findIndex(o => o.isCorrect)
+                };
+            });
+        }
+
         function initQuiz() {
+            currentQuizSet = pickRandomQuestions(QUIZ_PER_ROUND);
             currentQuizIndex = 0;
             quizScore = 0;
             document.getElementById('quiz-result').classList.add('hidden');
@@ -1787,12 +2074,13 @@
 
         function renderQuizQuestion() {
             quizAnswered = false;
-            const qData = QUIZ_QUESTIONS[currentQuizIndex];
+            const qData = currentQuizSet[currentQuizIndex];
             if (!qData) return;
 
-            document.getElementById('quiz-progress-text').textContent = `第 ${currentQuizIndex + 1} 題，共 ${QUIZ_QUESTIONS.length} 題`;
-            document.getElementById('quiz-progress-bar').style.width = `${((currentQuizIndex + 1) / QUIZ_QUESTIONS.length) * 100}%`;
-            document.getElementById('quiz-question').textContent = qData.q;
+            const total = currentQuizSet.length;
+            document.getElementById('quiz-progress-text').textContent = `第 ${currentQuizIndex + 1} 題，共 ${total} 題（題庫共 ${QUIZ_QUESTIONS.length} 題隨機抽考）`;
+            document.getElementById('quiz-progress-bar').style.width = `${((currentQuizIndex + 1) / total) * 100}%`;
+            document.getElementById('quiz-question').textContent = `${currentQuizIndex + 1}. ${qData.q}`;
 
             const optionsContainer = document.getElementById('quiz-options');
             optionsContainer.innerHTML = '';
@@ -1817,7 +2105,7 @@
             if (quizAnswered) return;
             quizAnswered = true;
 
-            const qData = QUIZ_QUESTIONS[currentQuizIndex];
+            const qData = currentQuizSet[currentQuizIndex];
             const isCorrect = selectedIndex === qData.answer;
             const allBtns = document.querySelectorAll('.quiz-opt-btn');
 
@@ -1851,12 +2139,12 @@
 
             const nextBtn = document.getElementById('btn-next-quiz');
             nextBtn.classList.remove('hidden');
-            nextBtn.textContent = currentQuizIndex === QUIZ_QUESTIONS.length - 1 ? '查看闖關成績 🏆' : '下一題 ➡️';
+            nextBtn.textContent = currentQuizIndex === currentQuizSet.length - 1 ? '查看闖關成績 🏆' : '下一題 ➡️';
         }
 
         function nextQuizQuestion() {
             stopSpeech();
-            if (currentQuizIndex < QUIZ_QUESTIONS.length - 1) {
+            if (currentQuizIndex < currentQuizSet.length - 1) {
                 currentQuizIndex++;
                 renderQuizQuestion();
             } else {
@@ -1869,12 +2157,13 @@
             const resultDiv = document.getElementById('quiz-result');
             resultDiv.classList.remove('hidden');
 
+            const total = currentQuizSet.length;
             const resultText = document.getElementById('quiz-result-text');
-            if (quizScore === QUIZ_QUESTIONS.length) {
-                resultText.textContent = `太厲害了！6 題全部答對（${quizScore} / ${QUIZ_QUESTIONS.length}），恭喜獲得「小小眼科博士」最高榮譽勳章！`;
-                safeSpeakText('恭喜完成挑戰！六題全部答對，獲得小小眼科博士最高榮譽勳章！');
+            if (quizScore === total) {
+                resultText.textContent = `太厲害了！${total} 題全部答對（${quizScore} / ${total}），恭喜獲得「小小眼科博士」最高榮譽勳章！`;
+                safeSpeakText(`恭喜完成挑戰！${total} 題全部答對，獲得小小眼科博士最高榮譽勳章！`);
             } else {
-                resultText.textContent = `你們答對了 ${quizScore} 題（共 ${QUIZ_QUESTIONS.length} 題）！表現非常棒，再搭配 3D 眼球玩具複習一下就更完美囉！`;
+                resultText.textContent = `你們答對了 ${quizScore} 題（共 ${total} 題）！表現非常棒，再玩一次挑戰會隨機抽出新題目喔！`;
                 safeSpeakText(`恭喜完成挑戰！你們答對了 ${quizScore} 題，表現非常棒喔！`);
             }
         }
@@ -1886,12 +2175,12 @@
 
         function updateQuizScoreDisplay() {
             const el = document.getElementById('quiz-score');
-            if (el) el.textContent = `${quizScore} / ${QUIZ_QUESTIONS.length}`;
+            if (el) el.textContent = `${quizScore} / ${currentQuizSet.length}`;
         }
 
         function speakQuizQuestion() {
-            const qData = QUIZ_QUESTIONS[currentQuizIndex];
-            if (qData) safeSpeakText(qData.q);
+            const qData = currentQuizSet[currentQuizIndex];
+            if (qData) safeSpeakText(`第 ${currentQuizIndex + 1} 題。${qData.q}`);
         }
 
         // ==================== 頁面載入初始化 ====================
