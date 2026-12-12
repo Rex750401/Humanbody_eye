@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D 眼球構造剖析與親子光學實驗室</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f0f7ff;
+            background-image: 
+                linear-gradient(rgba(59, 130, 246, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.06) 1px, transparent 1px);
+            background-size: 24px 24px;
+            overflow-x: hidden;
+        }
+        .font-en {
+            font-family: 'Fredoka', sans-serif;
+        }
+        
+        /* SVG 零件平滑過渡與互動效果 */
+        .eye-part {
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease, opacity 0.25s ease;
+            cursor: pointer;
+        }
+        .eye-part:hover {
+            filter: brightness(1.08) drop-shadow(0 0 8px rgba(59, 130, 246, 0.55));
+        }
+        .eye-part.active-part {
+            filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.95)) brightness(1.06);
+        }
+        .eye-part.dimmed {
+            opacity: 0.45;
+        }
+
+        /* 呼吸燈熱點動畫 */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.85); opacity: 0.9; }
+            70% { transform: scale(2.1); opacity: 0; }
+            100% { transform: scale(2.1); opacity: 0; }
+        }
+        .hotspot-ring {
+            animation: pulse-ring 2s infinite;
+            transform-origin: center;
+            transform-box: fill-box;
+        }
+        .hotspot-group {
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            transform-origin: center;
+            transform-box: fill-box;
+        }
+        .hotspot-group:hover {
+            transform: scale(1.12);
+        }
+
+        /* 自訂滑桿樣式 */
+        input[type=range].custom-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type=range].custom-slider::-webkit-slider-runnable-track {
+            background: #dbeafe;
+            height: 12px;
+            border-radius: 999px;
+            border: 2px solid #93c5fd;
+        }
+        input[type=range].custom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -8px;
+            background-color: #2563eb;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type=range].custom-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background-color: #1d4ed8;
+        }
+        input[type=range].custom-slider::-moz-range-track {
+            background: #dbeafe;
+            height: 12px;
+            border-radius: 999px;
+            border: 2px solid #93c5fd;
+        }
+        input[type=range].custom-slider::-moz-range-thumb {
+            background-color: #2563eb;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+        }
+
+        /* 滾動條美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white/95 backdrop-blur-md sticky top-0 z-30 border-b-2 border-blue-100 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- 品牌標題 -->
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-blue-200 text-2xl shrink-0">
+                    👁️
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-red-500 text-white text-xs font-black px-2 py-0.5 rounded-md tracking-wider font-en">4D MASTER 32-PARTS</span>
+                        <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">親子科普共學版</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
+                        3D 眼球構造剖析與光學實驗室
+                    </h1>
+                </div>
+            </div>
+
+            <!-- 三大主頁籤切換按鈕 -->
+            <nav class="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200 w-full sm:w-auto justify-center gap-1">
+                <button type="button" onclick="switchMode('explore')" id="tab-explore" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-bold text-sm transition-all bg-blue-600 text-white shadow-md shadow-blue-200">
+                    <span>🔍</span> 構造拆解探索
+                </button>
+                <button type="button" onclick="switchMode('lab')" id="tab-lab" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-bold text-sm transition-all text-slate-600 hover:text-blue-600">
+                    <span>🔦</span> 光學三大實驗
+                </button>
+                <button type="button" onclick="switchMode('quiz')" id="tab-quiz" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-bold text-sm transition-all text-slate-600 hover:text-blue-600">
+                    <span>🏆</span> 親子問答挑戰
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+        <!-- ==================== 頁籤 1：構造拆解探索 ==================== -->
+        <section id="section-explore" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- 左側：互動 3D 擬真眼球模型舞台 (佔 7 欄) -->
+            <div class="lg:col-span-7 bg-white rounded-3xl border-2 border-blue-100 shadow-xl overflow-hidden flex flex-col">
+                
+                <!-- 舞台頂部控制列 -->
+                <div class="bg-gradient-to-r from-slate-50 to-blue-50/60 px-5 py-3.5 border-b border-blue-100 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
+                        <span class="text-sm font-bold text-slate-700">點擊圖上數字標籤或眼球零件，認識組織功能！</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="toggleLabels()" id="btn-toggle-labels" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-blue-50 hover:border-blue-300 transition flex items-center gap-1 shadow-sm">
+                            <span>🏷️</span> <span id="label-btn-text">隱藏標籤</span>
+                        </button>
+                        <button type="button" onclick="resetSelection()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-blue-50 hover:border-blue-300 transition flex items-center gap-1 shadow-sm">
+                            <span>🔄</span> 全亮顯示
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SVG 互動剖析圖畫布 -->
+                <div class="relative bg-gradient-to-b from-sky-50/70 via-white to-slate-100/80 flex items-center justify-center p-2 sm:p-4 select-none">
+                    
+                    <svg id="eyeball-svg" viewBox="0 0 860 600" class="w-full h-auto max-h-[520px] drop-shadow-sm">
+                        <defs>
+                            <!-- 陰影濾鏡 -->
+                            <filter id="drop-shadow" x="-15%" y="-15%" width="130%" height="130%">
+                                <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.18"/>
+                            </filter>
+                            <filter id="soft-shadow" x="-10%" y="-10%" width="120%" height="120%">
+                                <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.14"/>
+                            </filter>
+
+                            <!-- 1. 鞏膜立體白漸層 -->
+                            <radialGradient id="grad-sclera" cx="35%" cy="30%" r="65%">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="65%" stop-color="#f1f5f9"/>
+                                <stop offset="90%" stop-color="#cbd5e1"/>
+                                <stop offset="100%" stop-color="#94a3b8"/>
+                            </radialGradient>
+
+                            <!-- 2. 視網膜內壁橘紅漸層 -->
+                            <radialGradient id="grad-retina" cx="60%" cy="50%" r="55%">
+                                <stop offset="0%" stop-color="#fb923c"/>
+                                <stop offset="55%" stop-color="#ea580c"/>
+                                <stop offset="85%" stop-color="#be123c"/>
+                                <stop offset="100%" stop-color="#881337"/>
+                            </radialGradient>
+
+                            <!-- 3. 玻璃體透明果凍藍漸層 -->
+                            <radialGradient id="grad-vitreous" cx="35%" cy="30%" r="65%">
+                                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+                                <stop offset="35%" stop-color="#bae6fd" stop-opacity="0.78"/>
+                                <stop offset="75%" stop-color="#38bdf8" stop-opacity="0.62"/>
+                                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.75"/>
+                            </radialGradient>
+
+                            <!-- 4. 晶狀體水潤透鏡漸層 -->
+                            <linearGradient id="grad-lens" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+                                <stop offset="45%" stop-color="#e0f2fe" stop-opacity="0.88"/>
+                                <stop offset="80%" stop-color="#7dd3fc" stop-opacity="0.82"/>
+                                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.7"/>
+                            </linearGradient>
+
+                            <!-- 5. 虹膜藍綠立體漸層 -->
+                            <radialGradient id="grad-iris" cx="50%" cy="50%" r="50%">
+                                <stop offset="20%" stop-color="#ca8a04"/>
+                                <stop offset="45%" stop-color="#0891b2"/>
+                                <stop offset="80%" stop-color="#0369a1"/>
+                                <stop offset="100%" stop-color="#0f172a"/>
+                            </radialGradient>
+
+                            <!-- 6. 角膜透明玻璃光澤 -->
+                            <linearGradient id="grad-cornea" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+                                <stop offset="35%" stop-color="#e0f2fe" stop-opacity="0.45"/>
+                                <stop offset="70%" stop-color="#38bdf8" stop-opacity="0.25"/>
+                                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.75"/>
+                            </linearGradient>
+
+                            <!-- 7. 眼外肌紅藍漸層 (對應 4D 玩具特色) -->
+                            <linearGradient id="grad-muscle" x1="0%" y1="50%" x2="100%" y2="50%">
+                                <stop offset="0%" stop-color="#b91c1c"/>
+                                <stop offset="45%" stop-color="#ef4444"/>
+                                <stop offset="75%" stop-color="#dc2626"/>
+                                <stop offset="90%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#0284c7"/>
+                            </linearGradient>
+
+                            <!-- 8. 視神經黃白管狀漸層 -->
+                            <linearGradient id="grad-nerve" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#fef9c3"/>
+                                <stop offset="50%" stop-color="#fde047"/>
+                                <stop offset="100%" stop-color="#ca8a04"/>
+                            </linearGradient>
+
+                            <!-- 9. 玩具底座黑色金屬漸層 -->
+                            <linearGradient id="grad-stand" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#1e293b"/>
+                                <stop offset="35%" stop-color="#475569"/>
+                                <stop offset="70%" stop-color="#0f172a"/>
+                                <stop offset="100%" stop-color="#020617"/>
+                            </linearGradient>
+                            <linearGradient id="grad-rod" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#94a3b8"/>
+                                <stop offset="45%" stop-color="#f8fafc"/>
+                                <stop offset="100%" stop-color="#475569"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- ==================== 0. 4D 玩具展示底座 (固定不隨拆解移動) ==================== -->
+                        <g id="toy-stand" filter="url(#drop-shadow)">
+                            <ellipse cx="430" cy="552" rx="145" ry="26" fill="rgba(15, 23, 42, 0.2)"/>
+                            <ellipse cx="430" cy="542" rx="132" ry="24" fill="url(#grad-stand)"/>
+                            <path d="M 298 532 L 298 542 A 132 24 0 0 0 562 542 L 562 532 Z" fill="url(#grad-stand)"/>
+                            <ellipse cx="430" cy="532" rx="132" ry="22" fill="#334155" stroke="#475569" stroke-width="1.5"/>
+                            <ellipse cx="430" cy="527" rx="102" ry="16" fill="url(#grad-stand)" stroke="#64748b" stroke-width="1"/>
+                            <rect x="423" y="410" width="14" height="118" rx="4" fill="url(#grad-rod)"/>
+                            <path d="M 398 402 Q 430 422 462 402 L 454 420 Q 430 432 406 420 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.5"/>
+                        </g>
+
+                        <!-- ==================== 11. 視神經 (Optic Nerve) ==================== -->
+                        <g id="part-opticNerve" class="eye-part" onclick="selectPart('opticNerve')" filter="url(#soft-shadow)">
+                            <path d="M 575 245 C 635 245, 685 225, 735 205 C 748 200, 760 228, 745 238 C 695 262, 645 282, 578 292 Z" fill="url(#grad-nerve)" stroke="#a16207" stroke-width="2"/>
+                            <path d="M 622 241 L 636 238 L 642 276 L 628 280 Z" fill="#facc15" opacity="0.85"/>
+                            <path d="M 692 221 L 705 216 L 713 249 L 699 255 Z" fill="#0284c7" opacity="0.85"/>
+                            <ellipse cx="668" cy="252" rx="6" ry="8" fill="#713f12" opacity="0.6"/>
+                            <path d="M 590 258 Q 655 250 725 220" stroke="#ca8a07" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+                        </g>
+
+                        <!-- ==================== 2. 鞏膜外殼與截面 (Sclera) ==================== -->
+                        <g id="part-sclera" class="eye-part" onclick="selectPart('sclera')" filter="url(#drop-shadow)">
+                            <path d="M 285 162 A 168 168 0 1 1 285 378 C 255 340, 255 200, 285 162 Z" fill="url(#grad-sclera)" stroke="#94a3b8" stroke-width="2"/>
+                            <g stroke="#dc2626" stroke-linecap="round" fill="none" opacity="0.72">
+                                <path d="M 355 122 Q 338 148 318 158 M 338 148 Q 345 165 332 175" stroke-width="2.2"/>
+                                <path d="M 385 110 Q 370 135 360 152" stroke-width="1.8"/>
+                                <path d="M 335 398 Q 318 375 305 362 M 318 375 Q 332 365 328 352" stroke-width="2.2"/>
+                                <path d="M 375 415 Q 362 390 352 375" stroke-width="1.8"/>
+                            </g>
+                            <path d="M 340 142 A 152 152 0 1 1 340 398 A 138 138 0 1 0 340 142 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                        </g>
+
+                        <!-- ==================== 8. 脈絡膜 (Choroid) ==================== -->
+                        <g id="part-choroid" class="eye-part" onclick="selectPart('choroid')">
+                            <path d="M 344 150 A 144 144 0 1 1 344 390 L 352 382 A 134 134 0 1 0 352 158 Z" fill="#991b1b" stroke="#7f1d1d" stroke-width="1.5"/>
+                            <path d="M 365 142 A 139 139 0 1 1 365 398" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="6 5" opacity="0.7"/>
+                        </g>
+
+                        <!-- ==================== 10. 視網膜 (Retina) ==================== -->
+                        <g id="part-retina" class="eye-part" onclick="selectPart('retina')">
+                            <path d="M 350 156 A 135 135 0 1 1 350 384 C 390 330, 390 210, 350 156 Z" fill="url(#grad-retina)" stroke="#9a3412" stroke-width="1.5"/>
+                            <ellipse cx="566" cy="270" rx="8" ry="14" fill="#fde047" opacity="0.75"/>
+                            <g stroke="#7f1d1d" fill="none" stroke-linecap="round" opacity="0.65">
+                                <path d="M 566 270 C 530 235, 480 185, 415 168" stroke-width="3"/>
+                                <path d="M 510 218 C 485 205, 465 215, 440 202" stroke-width="2"/>
+                                <path d="M 480 195 C 460 180, 445 165, 425 158" stroke-width="1.8"/>
+                                <path d="M 566 270 C 525 262, 470 245, 410 248" stroke-width="2.5"/>
+                                <path d="M 566 270 C 525 305, 475 348, 415 368" stroke-width="3"/>
+                                <path d="M 510 318 C 485 330, 460 322, 435 338" stroke-width="2"/>
+                                <path d="M 475 342 C 455 360, 435 372, 410 380" stroke-width="1.8"/>
+                            </g>
+                            <g stroke="#fef08a" fill="none" stroke-linecap="round" opacity="0.45">
+                                <path d="M 566 270 C 532 238, 482 188, 420 172" stroke-width="1.2"/>
+                                <path d="M 566 270 C 528 302, 478 345, 420 365" stroke-width="1.2"/>
+                            </g>
+                        </g>
+
+                        <!-- ==================== 7. 玻璃體 (Vitreous Humor) ==================== -->
+                        <g id="part-vitreous" class="eye-part" onclick="selectPart('vitreous')" filter="url(#soft-shadow)">
+                            <path d="M 352 162 C 445 148, 495 210, 495 270 C 495 330, 445 392, 352 378 C 322 340, 322 200, 352 162 Z" fill="url(#grad-vitreous)" stroke="#7dd3fc" stroke-width="2"/>
+                            <path d="M 488 245 Q 445 235 415 215 M 488 285 Q 445 298 415 320" stroke="#0284c7" stroke-width="1.2" fill="none" opacity="0.35"/>
+                            <ellipse cx="415" cy="210" rx="38" ry="18" transform="rotate(-18 415 210)" fill="#ffffff" opacity="0.55"/>
+                        </g>
+
+                        <!-- ==================== 9. 眼外肌 (Extraocular Muscle) ==================== -->
+                        <g id="part-muscle" class="eye-part" onclick="selectPart('muscle')" filter="url(#soft-shadow)">
+                            <path d="M 332 145 C 395 95, 515 110, 650 185 L 642 202 C 515 145, 415 135, 360 165 Z" fill="url(#grad-muscle)" stroke="#991b1b" stroke-width="1.5"/>
+                            <path d="M 355 148 Q 465 118 615 182 M 372 155 Q 475 130 605 188" stroke="#fca5a5" stroke-width="1.2" fill="none" opacity="0.6"/>
+                            <path d="M 335 392 C 405 442, 525 422, 650 322 L 638 305 C 520 388, 420 405, 362 375 Z" fill="url(#grad-muscle)" stroke="#991b1b" stroke-width="1.5"/>
+                            <path d="M 358 390 Q 470 415 610 328 M 375 382 Q 475 400 600 320" stroke="#fca5a5" stroke-width="1.2" fill="none" opacity="0.6"/>
+                        </g>
+
+                        <!-- ==================== 3. 淚腺 (Lacrimal Gland) ==================== -->
+                        <g id="part-lacrimal" class="eye-part" onclick="selectPart('lacrimal')" filter="url(#soft-shadow)">
+                            <g fill="#92400e" stroke="#451a03" stroke-width="1.2">
+                                <path d="M 302 152 C 292 125, 335 92, 385 102 C 405 106, 410 122, 392 132 C 360 135, 325 148, 302 152 Z" fill="#78350f"/>
+                                <circle cx="315" cy="142" r="9" fill="#b45309"/>
+                                <circle cx="330" cy="132" r="10" fill="#d97706"/>
+                                <circle cx="348" cy="124" r="10" fill="#b45309"/>
+                                <circle cx="366" cy="118" r="10" fill="#d97706"/>
+                                <circle cx="384" cy="116" r="9" fill="#b45309"/>
+                                <circle cx="322" cy="122" r="9" fill="#b45309"/>
+                                <circle cx="340" cy="112" r="10" fill="#d97706"/>
+                                <circle cx="358" cy="108" r="9" fill="#f59e0b"/>
+                                <circle cx="375" cy="107" r="8" fill="#d97706"/>
+                                <circle cx="306" cy="135" r="7" fill="#d97706"/>
+                            </g>
+                            <g fill="#fef3c7" opacity="0.65">
+                                <circle cx="328" cy="129" r="3"/>
+                                <circle cx="346" cy="121" r="3"/>
+                                <circle cx="364" cy="115" r="3"/>
+                                <circle cx="338" cy="109" r="3"/>
+                                <circle cx="356" cy="105" r="2.5"/>
+                            </g>
+                        </g>
+
+                        <!-- ==================== 6. 晶狀體 / 水晶體 (Lens) ==================== -->
+                        <g id="part-lens" class="eye-part" onclick="selectPart('lens')" filter="url(#soft-shadow)">
+                            <ellipse cx="336" cy="270" rx="28" ry="62" fill="url(#grad-lens)" stroke="#38bdf8" stroke-width="2.5"/>
+                            <ellipse cx="330" cy="270" rx="18" ry="52" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.8"/>
+                            <ellipse cx="326" cy="242" rx="7" ry="18" transform="rotate(-10 326 242)" fill="#ffffff" opacity="0.9"/>
+                        </g>
+
+                        <!-- ==================== 4. 虹膜 (Iris) ==================== -->
+                        <g id="part-iris" class="eye-part" onclick="selectPart('iris')" filter="url(#soft-shadow)">
+                            <ellipse cx="292" cy="270" rx="34" ry="74" fill="url(#grad-iris)" stroke="#0f172a" stroke-width="2.5"/>
+                            <g stroke="#67e8f9" stroke-width="1.2" opacity="0.55">
+                                <line x1="292" y1="202" x2="292" y2="228"/>
+                                <line x1="292" y1="312" x2="292" y2="338"/>
+                                <line x1="262" y1="270" x2="274" y2="270"/>
+                                <line x1="310" y1="270" x2="322" y2="270"/>
+                                <line x1="268" y1="220" x2="280" y2="240"/>
+                                <line x1="316" y1="220" x2="304" y2="240"/>
+                                <line x1="268" y1="320" x2="280" y2="300"/>
+                                <line x1="316" y1="320" x2="304" y2="300"/>
+                                <line x1="262" y1="245" x2="276" y2="256"/>
+                                <line x1="322" y1="245" x2="308" y2="256"/>
+                                <line x1="262" y1="295" x2="276" y2="284"/>
+                                <line x1="322" y1="295" x2="308" y2="284"/>
+                            </g>
+                        </g>
+
+                        <!-- ==================== 5. 瞳孔 (Pupil) ==================== -->
+                        <g id="part-pupil" class="eye-part" onclick="selectPart('pupil')">
+                            <ellipse cx="290" cy="270" rx="16" ry="36" fill="#020617" stroke="#f59e0b" stroke-width="1.5"/>
+                            <ellipse cx="284" cy="254" rx="5" ry="9" fill="#ffffff" opacity="0.85"/>
+                        </g>
+
+                        <!-- ==================== 1. 角膜 (Cornea) ==================== -->
+                        <g id="part-cornea" class="eye-part" onclick="selectPart('cornea')" filter="url(#soft-shadow)">
+                            <path d="M 278 192 C 212 198, 212 342, 278 348 C 258 320, 258 220, 278 192 Z" fill="url(#grad-cornea)" stroke="#38bdf8" stroke-width="2.5"/>
+                            <path d="M 255 215 C 232 238, 232 295, 252 320" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+                        </g>
+
+                        <!-- ==================== 互動引線與圓形標籤層 ==================== -->
+                        <g id="labels-layer">
+                            <!-- 1. 淚腺 (左上) -->
+                            <g class="hotspot-group" onclick="selectPart('lacrimal')">
+                                <polyline points="345,118 280,75 215,75" fill="none" stroke="#1e293b" stroke-width="2"/>
+                                <circle cx="345" cy="118" r="7" fill="#f59e0b" class="hotspot-ring"/>
+                                <circle cx="345" cy="118" r="5" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+                                <g transform="translate(145, 75)">
+                                    <rect x="-65" y="-26" width="130" height="52" rx="26" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" filter="url(#soft-shadow)"/>
+                                    <text x="0" y="-3" text-anchor="middle" class="font-black text-sm fill-slate-800">③ 淚腺</text>
+                                    <text x="0" y="15" text-anchor="middle" class="font-en text-xs fill-slate-500">Lacrimal Gland</text>
+                                </g>
+                            </g>
+
+                            <!-- 2. 鞏膜 (左上) -->
+                            <g class="hotspot-group" onclick="selectPart('sclera')">
+                                <polyline points="315,175 255,155 185,155" fill="none" stroke="#1e293b" stroke-width="2"/>
+                                <circle cx="315" cy="175" r="7" fill="#f59e0b" class="hotspot-ring"/>
+                                <circle cx="315" cy="175" r="5" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+                                <g transform="translate(115, 155)">
+                                    <rect x="-65" y="-26" width="130" height="52" rx="26" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" filter="url(#soft-shadow)"/>
+                                    <text x="0" y="-3" text-anchor="middle" class="font-black text-sm fill-slate-800">② 鞏膜 (眼白)</text>
+                                    <text x="0" y="15" text-anchor="middle" class="font-en text-xs fill-slate-500">Sclera</text>
+                                </g>
+                            </g>
+
+                            <!-- 3. 角膜 (左中) -->
+                            <g class="hotspot-group" onclick="selectPart('cornea')">
+                                <polyline points="234,250 190,235 165,235" fill="none" stroke="#1e293b" stroke-width="2"/>
+                                <circle cx="234" cy="250" r="7" fill="#f59e0b" class="hotspot-ring"/>
+                                <circle cx="234" cy="250" r="5" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+                                <g transform="translate(95, 235)">
+                                    <rect x="-65" y="-26" width="130" height="52" rx="26" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" filter="url(#soft-shadow)"/>
+                                    <text x="0" y="-3" text-anchor="middle" class="font-black text-sm fill-slate-800">① 角膜</text>
+                                    <text x="0" y="15" text-anchor="middle" class="font-en text-xs fill-slate-500">Cornea</text>
+                                </g>
+                            </g>
+
+                            <!-- 4. 虹膜 (左下1) -->
+                            <g class="hotspot-group" onclick="selectPart('iris')">
+                                <polyline points="274,305 215,320 165,320" fill="none" stroke="#1e293b" stroke-width="2"/>
+                                <circle cx="274" cy="305" r="7" fill="#f59e0b" class="hotspot-ring"/>
+                                <circle cx="274" cy="305" r="5" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+                                <g transform="translate(95, 320)">
+                                    <rect x="-65" y="-26" width="130" height="52" rx="26" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" filter="url(#soft-shadow)"/>
+                                    <text x="0" y="-3" text-anchor="middle" class="font-black text-sm fill-slate-800">④ 虹膜</text>
+                                    <text x="0" y="15" text-anchor="middle" class="font-en text-xs fill-slate-500">Iris</text>
+                                </g>
+                            </g>
+
+                            <!-- 5. 瞳孔 (左下2) -->
+                            <g class="hotspot-group" onclick="selectPart('pupil')">
+                                <polyline points="290,278 230,405 180,405" fill="none" stroke="#1e293b" stroke-width="2"/>
+                                <circle cx="290" cy="278" r="7" fill="#f59e0b" class="hotspot-ring"/>
+                                <circle cx="290" cy="278" r="5" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+                                <g transform="translate(110, 405)">
+                                    <rect x="-65" y="-26" width="130" height="52" rx="26" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" filter="url(#soft-shadow)"/>
+                                    <text x="0" y="-3" text-anchor="middle" class="font-black text-sm fill-slate-800">⑤ 瞳孔</text>
+                                    <text x="0" y="15" text-anchor="middle" class="font-en text-xs fill-slate-500">Pupil</text>
+                                </g>
+                            </g>
+
+                            <!-- 6. 晶狀體 (左下3) -->
+                            <g class="hotspot-group" onclick="selectPart('lens')">
+                                <polyline points="338,310 295,485 265,485" fill="none" stroke="#1e293b" stroke-width="2"/>
+                                <circle cx="338" cy="310" r="7" fill="#f59e0b" class="hotspot-ring"/>
+                                <circle cx="338" cy="310" r="5" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+                                <g transform="translate(195, 485)">
+                                    <rect x="-65" y="-26" width="130" height="52" rx="26" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" filter="url(#soft-shadow)"/>
+                                    <text x="0" y="-3" text-anchor="middle" class="font-black text-sm fill-slate-800">⑥ 晶狀體</text>
+                                    <text x="0" y="15" text-anchor="middle" class="font-en text-xs fill-slate-500">Lens</text>
+                                </g>
+                            </g>
+
+                            <!-- 7. 眼外肌 (右上1) -->
+                            <g class="hotspot-group" onclick="selectPart('muscle')">
+                                <polyline points="520,136 585,75 645,75" fill="none" stroke="#1e293b" stroke-width="2"/>
+                                <circle cx="520" cy="136" r="7" fill="#f59e0b" class="hotspot-ring"/>
+                                <circle cx="520" cy="136" r="5" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+                                <g transform="translate(715, 75)">
+                                    <rect x="-65" y="-26" width="130" height="52" rx="26" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" filter="url(#soft-shadow)"/>
+                                    <text x="0" y="-3" text-anchor="middle" class="font-black text-sm fill-slate-800">⑨ 眼外肌</text>
+                                    <text x="0" y="15" text-anchor="middle" class="font-en text-xs fill-slate-500">Extraocular Muscle</text>
+                                </g>
+                            </g>
+
+                            <!-- 8. 視網膜 (右上2) -->
+                            <g class="hotspot-group" onclick="selectPart('retina')">
+                                <polyline points="515,215 615,165 660,165" fill="none" stroke="#1e293b" stroke-width="2"/>
+                                <circle cx="515" cy="215" r="7" fill="#f59e0b" class="hotspot-ring"/>
+                                <circle cx="515" cy="215" r="5" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+                                <g transform="translate(730, 165)">
+                                    <rect x="-65" y="-26" width="130" height="52" rx="26" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" filter="url(#soft-shadow)"/>
+                                    <text x="0" y="-3" text-anchor="middle" class="font-black text-sm fill-slate-800">⑩ 視網膜</text>
+                                    <text x="0" y="15" text-anchor="middle" class="font-en text-xs fill-slate-500">Retina</text>
+                                </g>
+                            </g>
+
+                            <!-- 9. 視神經 (右中) -->
+                            <g class="hotspot-group" onclick="selectPart('opticNerve')">
+                                <polyline points="715,235 735,310" fill="none" stroke="#1e293b" stroke-width="2"/>
+                                <circle cx="715" cy="235" r="7" fill="#f59e0b" class="hotspot-ring"/>
+                                <circle cx="715" cy="235" r="5" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+                                <g transform="translate(735, 336)">
+                                    <rect x="-65" y="-26" width="130" height="52" rx="26" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" filter="url(#soft-shadow)"/>
+                                    <text x="0" y="-3" text-anchor="middle" class="font-black text-sm fill-slate-800">⑪ 視神經</text>
+                                    <text x="0" y="15" text-anchor="middle" class="font-en text-xs fill-slate-500">Optic Nerve</text>
+                                </g>
+                            </g>
+
+                            <!-- 10. 脈絡膜 (右下1) -->
+                            <g class="hotspot-group" onclick="selectPart('choroid')">
+                                <polyline points="535,355 625,425 660,425" fill="none" stroke="#1e293b" stroke-width="2"/>
+                                <circle cx="535" cy="355" r="7" fill="#f59e0b" class="hotspot-ring"/>
+                                <circle cx="535" cy="355" r="5" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+                                <g transform="translate(730, 425)">
+                                    <rect x="-65" y="-26" width="130" height="52" rx="26" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" filter="url(#soft-shadow)"/>
+                                    <text x="0" y="-3" text-anchor="middle" class="font-black text-sm fill-slate-800">⑧ 脈絡膜</text>
+                                    <text x="0" y="15" text-anchor="middle" class="font-en text-xs fill-slate-500">Choroid</text>
+                                </g>
+                            </g>
+
+                            <!-- 11. 玻璃體 (右下2) -->
+                            <g class="hotspot-group" onclick="selectPart('vitreous')">
+                                <polyline points="445,295 545,495 595,495" fill="none" stroke="#1e293b" stroke-width="2"/>
+                                <circle cx="445" cy="295" r="7" fill="#f59e0b" class="hotspot-ring"/>
+                                <circle cx="445" cy="295" r="5" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+                                <g transform="translate(665, 495)">
+                                    <rect x="-65" y="-26" width="130" height="52" rx="26" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" filter="url(#soft-shadow)"/>
+                                    <text x="0" y="-3" text-anchor="middle" class="font-black text-sm fill-slate-800">⑦ 玻璃體</text>
+                                    <text x="0" y="15" text-anchor="middle" class="font-en text-xs fill-slate-500">Vitreous Humor</text>
+                                </g>
+                            </g>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- 底部：4D 玩具拆解 / 組合滑桿控制區 -->
+                <div class="bg-blue-50/90 px-5 py-4 border-t border-blue-100">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">🧩</span>
+                            <div>
+                                <div class="font-black text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                                    <span>4D 玩具拆解模擬滑桿</span>
+                                    <span id="explode-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-blue-600 text-white font-bold">組合狀態 0%</span>
+                                </div>
+                                <p class="text-xs text-slate-500">拉動滑桿或點擊按鈕，像玩實體 4D Master 玩具一樣把眼球零件分層拆開！</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3 w-full sm:w-auto">
+                            <button type="button" onclick="setExplode(0)" class="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-xs font-bold text-slate-700 hover:bg-blue-100 transition whitespace-nowrap shadow-sm">
+                                一鍵組合
+                            </button>
+                            <input type="range" id="explode-slider" min="0" max="100" value="0" oninput="handleExplodeSlider(this.value)" class="custom-slider w-full sm:w-40">
+                            <button type="button" onclick="setExplode(100)" class="px-3 py-1.5 rounded-xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 transition whitespace-nowrap shadow-sm">
+                                一鍵全拆解
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右側：詳細介紹卡片與四大分類清單 (佔 5 欄) -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+                
+                <!-- 當前選中構造的詳細知識卡 -->
+                <div id="detail-card" class="bg-white rounded-3xl border-2 border-amber-300 shadow-xl p-5 sm:p-6 relative overflow-hidden transition-all">
+                    <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-amber-100/50 pointer-events-none"></div>
+
+                    <!-- 分類標籤與朗讀按鈕 -->
+                    <div class="flex items-center justify-between gap-2 mb-3 relative z-10">
+                        <span id="detail-category" class="inline-flex items-center gap-1.5 text-xs font-black px-3 py-1 rounded-full bg-blue-100 text-blue-800">
+                            👁️ 光線的入口與防衛隊
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="speakCurrentPart()" id="btn-speak" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-md shadow-amber-200 transition active:scale-95">
+                                <span>🔊</span> <span id="speak-btn-text">語音朗讀</span>
+                            </button>
+                            <button type="button" onclick="stopSpeech()" class="px-2.5 py-1.5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs transition" title="停止朗讀">
+                                ⏹️
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 中英文標題 -->
+                    <div class="flex items-baseline gap-3 mb-4 relative z-10">
+                        <h2 id="detail-name" class="text-2xl sm:text-3xl font-black text-slate-800">① 角膜</h2>
+                        <span id="detail-en" class="text-lg font-bold text-slate-400 font-en">Cornea</span>
+                    </div>
+
+                    <!-- 生活化超好懂比喻框 -->
+                    <div class="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200 rounded-2xl p-3.5 mb-4 flex items-center gap-3.5 relative z-10">
+                        <div id="detail-icon" class="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl shrink-0 border border-amber-100">
+                            🛡️
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-amber-700 uppercase tracking-wider">超好懂生活比喻</div>
+                            <div id="detail-metaphor" class="text-base sm:text-lg font-black text-slate-800">
+                                就像「相機鏡頭 / 手機螢幕保護貼」
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 功能說明 -->
+                    <div class="space-y-3 relative z-10">
+                        <div>
+                            <h3 class="text-xs font-black text-slate-400 uppercase tracking-wider mb-1">🌟 組織秘密任務與功能</h3>
+                            <p id="detail-desc" class="text-slate-700 leading-relaxed font-medium text-sm sm:text-base">
+                                眼球最前端的透明防護罩。它不只能保護眼睛擋住灰塵與細菌，還能幫忙把進入眼睛的光線折射、聚集到眼球內部喔！
+                            </p>
+                        </div>
+
+                        <!-- 親子共學拆裝小叮嚀 -->
+                        <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 mt-3">
+                            <div class="flex items-center gap-1.5 text-xs font-black text-blue-700 mb-1">
+                                <span>🧩</span> 實體 4D 玩具零件對照提示：
+                            </div>
+                            <p id="detail-tip" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                                在孩子的 3D 眼球玩具中，它是包在最前面那片「透明凸起的塑膠外蓋」，拆開它才能摸到裡面的藍色虹膜喔！
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 11 大構造分類快速導覽按鈕 -->
+                <div class="bg-white rounded-3xl border-2 border-blue-100 shadow-lg p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-black text-slate-800 text-base flex items-center gap-2">
+                            <span>📚</span> 11 大眼球構造快速點選圖鑑
+                        </h3>
+                        <span class="text-xs text-slate-400 font-medium">點擊卡片直接切換</span>
+                    </div>
+
+                    <div id="parts-catalog" class="space-y-4 max-h-[360px] overflow-y-auto pr-1">
+                        <!-- 由 JS 動態生成 -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== 頁籤 2：光學三大互動實驗室 ==================== -->
+        <section id="section-lab" class="hidden space-y-6">
+            <!-- 實驗室頂部橫幅 -->
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-3xl p-6 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
+                <div>
+                    <span class="bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full">動手玩科學 • 三大光學互動模擬器</span>
+                    <h2 class="text-2xl sm:text-3xl font-black mt-2">👁️ 眼睛如何看清世界？為什麼會近視？</h2>
+                    <p class="text-blue-100 text-sm sm:text-base mt-1">
+                        拉動下方三個實驗的滑桿，和孩子一起觀察「瞳孔縮放」、「晶狀體在視網膜精準成像」以及「近視與凹透鏡矯正」的科學奧秘！
+                    </p>
+                </div>
+                <div class="text-5xl hidden md:block shrink-0">🔬👓</div>
+            </div>
+
+            <!-- 實驗一 與 實驗二 雙欄排列 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- ==================== 實驗一：手電筒光線強弱與瞳孔變化 ==================== -->
+                <div class="bg-white rounded-3xl border-2 border-blue-100 shadow-xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-black text-xs">實驗 1：虹膜與瞳孔的光圈控制</span>
+                            <span id="light-level-badge" class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">⛅ 一般室內光 (50%) • 瞳孔約 4.5 mm</span>
+                        </div>
+                        <h3 class="text-xl font-black text-slate-800 mb-1">☀️ 手電筒光線強弱與瞳孔變化</h3>
+                        <p class="text-sm text-slate-600 mb-4">
+                            有顏色的<strong>虹膜</strong>就像自動窗簾，中央黑色的<strong>瞳孔</strong>是進光通道。把環境調暗或調亮，看看瞳孔直徑會怎麼變化！
+                        </p>
+                    </div>
+
+                    <!-- 互動瞳孔模擬舞台 -->
+                    <div id="pupil-stage" class="relative rounded-2xl h-64 flex flex-col items-center justify-center overflow-hidden transition-colors duration-300 border-2 border-slate-200 mb-5" style="background-color: #334155;">
+                        <div id="light-glow" class="absolute inset-0 pointer-events-none transition-opacity duration-300" style="background: radial-gradient(circle, rgba(254,240,138,0.4) 0%, transparent 70%); opacity: 0.5;"></div>
+
+                        <!-- 正面大眼球 SVG -->
+                        <svg viewBox="0 0 240 240" class="w-48 h-48 drop-shadow-xl relative z-10">
+                            <circle cx="120" cy="120" r="105" fill="url(#grad-sclera)" stroke="#cbd5e1" stroke-width="3"/>
+                            <path d="M 30 95 Q 50 105 60 112 M 210 100 Q 190 110 180 115 M 35 150 Q 55 142 65 135" stroke="#ef4444" stroke-width="1.5" fill="none" opacity="0.45"/>
+                            <!-- 彩色虹膜 -->
+                            <circle cx="120" cy="120" r="64" fill="url(#grad-iris)" stroke="#0f172a" stroke-width="3"/>
+                            <circle id="lab-iris-fiber" cx="120" cy="120" r="46" fill="none" stroke="#67e8f9" stroke-width="2" stroke-dasharray="4 6" opacity="0.6"/>
+                            <!-- 動態縮放的黑色瞳孔 -->
+                            <circle id="lab-pupil-circle" cx="120" cy="120" r="28" fill="#020617" stroke="#f59e0b" stroke-width="2" style="transition: r 0.15s ease-out;"/>
+                            <!-- 眼睛反光亮點 -->
+                            <circle cx="98" cy="95" r="12" fill="#ffffff" opacity="0.85"/>
+                            <circle cx="142" cy="142" r="5" fill="#ffffff" opacity="0.6"/>
+                        </svg>
+
+                        <div id="pupil-status-text" class="mt-2 px-4 py-1 rounded-full bg-black/60 text-white text-xs font-bold backdrop-blur-sm z-10">
+                            ⛅ 一般室內光：瞳孔大小適中，進光量剛剛好！
+                        </div>
+                    </div>
+
+                    <!-- 亮度控制滑桿 -->
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        <div class="flex justify-between text-xs font-bold text-slate-600 mb-2">
+                            <span>🌙 暗房看電影 (0%)</span>
+                            <span>☀️ 戶外大太陽 (100%)</span>
+                        </div>
+                        <input type="range" id="light-slider" min="0" max="100" value="50" oninput="updateLightLab(this.value)" class="custom-slider w-full">
+                        <div class="flex gap-2 mt-3">
+                            <button type="button" onclick="setLightValue(8)" class="flex-1 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition">🌙 暗房看電影</button>
+                            <button type="button" onclick="setLightValue(50)" class="flex-1 py-2 rounded-xl bg-blue-100 text-blue-800 text-xs font-bold hover:bg-blue-200 transition">⛅ 一般室內</button>
+                            <button type="button" onclick="setLightValue(95)" class="flex-1 py-2 rounded-xl bg-amber-400 text-slate-900 text-xs font-bold hover:bg-amber-300 transition">☀️ 戶外大太陽</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== 實驗二：晶狀體看遠看近自動對焦測試 (嚴格鎖定視網膜成像) ==================== -->
+                <div class="bg-white rounded-3xl border-2 border-blue-100 shadow-xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs">實驗 2：晶狀體遠近自動對焦</span>
+                            <span id="focus-level-badge" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">✅ 距離 100 cm • 精準成像於視網膜</span>
+                        </div>
+                        <h3 class="text-xl font-black text-slate-800 mb-1">🐝 晶狀體「看遠看近」自動變厚變薄對焦</h3>
+                        <p class="text-sm text-slate-600 mb-4">
+                            不論小蜜蜂飛近或飛遠，健康的<strong>晶狀體</strong>會自動變厚或變薄，讓折射後的光線交會點與<strong>「倒立小蜜蜂實像」100% 緊貼在視網膜內壁上</strong>！
+                        </p>
+                    </div>
+
+                    <!-- 互動對焦光路 SVG 舞台
+                         幾何嚴格鎖定：
+                         眼球中心 (382, 115)
+                         鞏膜外圓半徑 R=84 -> 右側頂點 X = 382 + 84 = 466
+                         視網膜內壁半徑 R=78 -> 右側黃斑部焦點嚴格位於 X = 382 + 78 = 460, Y = 115 -->
+                    <div class="relative rounded-2xl h-64 bg-slate-900 flex flex-col items-center justify-center overflow-hidden border-2 border-slate-200 mb-5 px-2">
+                        <!-- 左上角：大腦視覺畫面小視窗 -->
+                        <div class="absolute top-2.5 left-2.5 bg-slate-800/95 border border-slate-600 rounded-xl px-3 py-1.5 flex items-center gap-2.5 z-10 shadow-md">
+                            <div class="w-9 h-9 rounded-lg bg-sky-950 border border-sky-400/50 flex items-center justify-center text-xl">
+                                🐝
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-300 font-bold">🧠 大腦解讀後的視覺</div>
+                                <div class="text-xs text-emerald-400 font-black">清晰正立小蜜蜂</div>
+                            </div>
+                        </div>
+
+                        <svg viewBox="0 0 530 230" class="w-full h-full">
+                            <!-- 視覺主光軸基準線 -->
+                            <line x1="15" y1="115" x2="505" y2="115" stroke="#334155" stroke-width="1" stroke-dasharray="4 4"/>
+
+                            <!-- 左側：可移動的小蜜蜂目標物 -->
+                            <g id="focus-bee" transform="translate(130, 115)">
+                                <circle cx="0" cy="0" r="22" fill="#fef08a" opacity="0.18"/>
+                                <text x="0" y="9" text-anchor="middle" font-size="28">🐝</text>
+                                <text id="focus-bee-dist-label" x="0" y="34" text-anchor="middle" fill="#fde047" font-size="11" font-weight="bold">距離 100cm</text>
+                            </g>
+
+                            <!-- 右側：嚴格幾何眼球剖面 (圓心 cx=382, cy=115, 視網膜內壁半徑 r=78 -> 最右側視網膜內壁精確位於 X=460, Y=115) -->
+                            <!-- 鞏膜外層 (白色, r=84, 最右端 X=466) -->
+                            <path d="M 322 56 A 84 84 0 1 1 322 174" fill="#0f172a" stroke="#f8fafc" stroke-width="6" stroke-linecap="round"/>
+                            <!-- 脈絡膜中層 (暗紅, r=81, 最右端 X=463) -->
+                            <path d="M 325 58 A 81 81 0 1 1 325 172" fill="none" stroke="#991b1b" stroke-width="3" stroke-linecap="round"/>
+                            <!-- 視網膜感光內壁 (橘紅色, r=78, 最右端精確通過 X=460, Y=115) -->
+                            <path d="M 328 60 A 78 78 0 1 1 328 170" fill="none" stroke="#f97316" stroke-width="4.5" stroke-linecap="round"/>
+                            <!-- 角膜前弧 -->
+                            <path d="M 322 56 C 286 82, 286 148, 322 174" fill="rgba(186, 230, 253, 0.12)" stroke="#7dd3fc" stroke-width="3.5"/>
+
+                            <!-- 光線折射軌跡：
+                                 前段：小蜜蜂 (beeX, 115) -> 晶狀體上下緣 (328, 76) 與 (328, 154)
+                                 後段：晶狀體 (328, 76/154) -> 嚴格匯聚於視網膜內壁頂點 (460, 115) -->
+                            <polygon id="light-rays-front" points="130,115 328,76 328,154" fill="rgba(250, 204, 21, 0.2)" stroke="#facc15" stroke-width="1.5"/>
+                            <polygon id="light-rays-back" points="328,76 460,115 328,154" fill="rgba(56, 189, 248, 0.28)" stroke="#38bdf8" stroke-width="2"/>
+                            <line id="light-ray-center" x1="130" y1="115" x2="460" y2="115" stroke="#fde047" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.85"/>
+
+                            <!-- 動態變厚/變薄的晶狀體 (中心固定於 X=328, Y=115) -->
+                            <ellipse id="lab-lens-ellipse" cx="328" cy="115" rx="14" ry="44" fill="url(#grad-lens)" stroke="#38bdf8" stroke-width="2.5"/>
+
+                            <!-- 視網膜內壁 (X=460, Y=115) 上的清晰焦點與倒立小蜜蜂實像 -->
+                            <g transform="translate(460, 115)">
+                                <!-- 焦點精準落在視網膜線條 X=460 上 -->
+                                <circle cx="0" cy="0" r="8" fill="#22c55e" class="animate-ping" opacity="0.75"/>
+                                <circle cx="0" cy="0" r="4" fill="#fde047" stroke="#15803d" stroke-width="1.5"/>
+                                <!-- 緊貼視網膜內壁表面 (X=454) 的倒立小蜜蜂實像 -->
+                                <g transform="translate(-6, 0) scale(1, -1)">
+                                    <text x="0" y="6" text-anchor="middle" font-size="16">🐝</text>
+                                </g>
+                            </g>
+
+                            <!-- 引線標註：視網膜上的倒立實像 -->
+                            <polyline points="460,107 440,38 412,38" fill="none" stroke="#4ade80" stroke-width="1.5"/>
+                            <text x="408" y="34" text-anchor="end" fill="#4ade80" font-size="11" font-weight="bold">視網膜內壁「倒立實像」</text>
+                            <text x="408" y="48" text-anchor="end" fill="#fb923c" font-size="10" font-weight="bold">(100% 緊貼於視網膜黃斑部)</text>
+
+                            <text x="328" y="206" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="bold" id="lens-shape-label">晶狀體：中度厚度 (正常折射)</text>
+                        </svg>
+
+                        <div id="focus-status-text" class="absolute bottom-2 px-3.5 py-1 rounded-full bg-slate-800/95 text-amber-300 text-xs font-bold border border-slate-700">
+                            🐝 晶狀體自動調節厚度，倒立實像 100% 緊貼在視網膜內壁上！
+                        </div>
+                    </div>
+
+                    <!-- 遠近距離控制滑桿 -->
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        <div class="flex justify-between text-xs font-bold text-slate-600 mb-2">
+                            <span>🏞️ 遠處 600cm (晶狀體變薄)</span>
+                            <span>🔍 近處 15cm (晶狀體變厚)</span>
+                        </div>
+                        <input type="range" id="focus-slider" min="0" max="100" value="50" oninput="updateFocusLab(this.value)" class="custom-slider w-full">
+                        <div class="flex gap-2 mt-3">
+                            <button type="button" onclick="setFocusValue(5)" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">🏞️ 看遠處 (600cm)</button>
+                            <button type="button" onclick="setFocusValue(50)" class="flex-1 py-2 rounded-xl bg-blue-100 text-blue-800 text-xs font-bold hover:bg-blue-200 transition">🐝 中距離 (100cm)</button>
+                            <button type="button" onclick="setFocusValue(95)" class="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition">🔍 看近處 (15cm)</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ==================== 實驗三：為什麼會近視？眼軸變長與凹透鏡矯正模擬 ==================== -->
+            <div class="bg-white rounded-3xl border-2 border-indigo-200 shadow-xl p-6 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <div class="flex items-center flex-wrap gap-2 mb-1">
+                            <span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-black text-xs">實驗 3：近視成因與凹透鏡矯正實驗室</span>
+                            <span id="myopia-status-badge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs">😊 正常眼軸 (24.0 mm)：清晰成像於視網膜上</span>
+                        </div>
+                        <h3 class="text-xl sm:text-2xl font-black text-slate-800">👓 為什麼會近視？戴上「凹透鏡」眼鏡後光線怎麼變？</h3>
+                        <p class="text-sm text-slate-600 mt-1">
+                            長時間近距離用眼會導致<strong>「眼軸變長（眼球前後被拉長）」</strong>。看遠方大樹時，平行光線會提早在<strong>視網膜前方（玻璃體內）</strong>交叉聚焦，抵達後方視網膜時已經發散成模糊光斑！試著拉動滑桿模擬近視，再點擊<strong>「👓 戴上近視眼鏡」</strong>觀察凹透鏡如何把焦點推回視網膜上！
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 實驗三主舞台：左側光路圖 + 右側大腦視覺與控制面板 -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    
+                    <!-- 左側：近視與凹透鏡矯正 SVG 動態光路圖 (佔 7 欄) -->
+                    <div class="lg:col-span-7 relative rounded-2xl h-72 sm:h-80 bg-slate-900 flex flex-col items-center justify-center overflow-hidden border-2 border-slate-200 px-2">
+                        <svg viewBox="0 0 560 250" class="w-full h-full">
+                            <defs>
+                                <filter id="blur-spot" x="-50%" y="-50%" width="200%" height="200%">
+                                    <feGaussianBlur stdDeviation="4"/>
+                                </filter>
+                            </defs>
+
+                            <!-- 主光軸虛線 -->
+                            <line x1="15" y1="125" x2="540" y2="125" stroke="#334155" stroke-width="1" stroke-dasharray="4 4"/>
+
+                            <!-- 遠方目標物：遠處的大樹 -->
+                            <g transform="translate(52, 125)">
+                                <circle cx="0" cy="0" r="28" fill="#22c55e" opacity="0.15"/>
+                                <text x="0" y="10" text-anchor="middle" font-size="34">🌲</text>
+                                <text x="0" y="38" text-anchor="middle" fill="#86efac" font-size="11" font-weight="bold">遠方大樹</text>
+                                <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="9">(平行光線進入眼睛)</text>
+                            </g>
+
+                            <!-- 1. 遠方平行入射光 (從大樹 X=82 到 眼鏡位置 X=235) -->
+                            <polygon id="myopia-rays-incoming" points="82,88 235,88 235,162 82,162" fill="rgba(250, 204, 21, 0.15)"/>
+                            <line x1="82" y1="88" x2="235" y2="88" stroke="#facc15" stroke-width="2"/>
+                            <line x1="82" y1="125" x2="235" y2="125" stroke="#fde047" stroke-width="1.2" stroke-dasharray="4 3"/>
+                            <line x1="82" y1="162" x2="235" y2="162" stroke="#facc15" stroke-width="2"/>
+
+                            <!-- 2. 眼鏡與晶狀體之間的光路 (X=235 到 晶狀體 X=318) -->
+                            <polygon id="myopia-rays-mid" points="235,88 318,88 318,162 235,162" fill="rgba(250, 204, 21, 0.18)"/>
+                            <line id="myopia-ray-mid-top" x1="235" y1="88" x2="318" y2="88" stroke="#facc15" stroke-width="2"/>
+                            <line id="myopia-ray-mid-bot" x1="235" y1="162" x2="318" y2="162" stroke="#facc15" stroke-width="2"/>
+
+                            <!-- 正常眼軸參考虛線 (圓心 cx=372, 視網膜 r=78 -> 正常視網膜頂點 X=450) -->
+                            <path d="M 312 61 A 84 84 0 1 1 312 189" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.6"/>
+                            <text x="450" y="222" text-anchor="middle" fill="#94a3b8" font-size="10">▲ 正常眼軸視網膜基準線 (24mm)</text>
+
+                            <!-- 動態拉長的眼球外殼與視網膜 (當近視加深時，眼球後半部向右拉長，代表眼軸變長) -->
+                            <g id="myopia-eyeball-back">
+                                <!-- 鞏膜外層 -->
+                                <path id="myopia-sclera-path" d="M 312 61 A 84 84 0 1 1 312 189" fill="#0f172a" stroke="#f8fafc" stroke-width="6" stroke-linecap="round"/>
+                                <!-- 視網膜感光內壁 (正常時最右端位於 X=450, Y=125) -->
+                                <path id="myopia-retina-path" d="M 318 66 A 78 78 0 1 1 318 184" fill="none" stroke="#f97316" stroke-width="4.5" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- 角膜前弧 -->
+                            <path d="M 312 61 C 276 88, 276 162, 312 189" fill="rgba(186, 230, 253, 0.12)" stroke="#7dd3fc" stroke-width="3.5"/>
+
+                            <!-- 3. 眼內折射光路 -->
+                            <!-- 匯聚光錐 (晶狀體 X=318 -> 實際焦點 focalX) -->
+                            <polygon id="myopia-rays-converge" points="318,88 450,125 318,162" fill="rgba(56, 189, 248, 0.28)" stroke="#38bdf8" stroke-width="2"/>
+                            <!-- 提早聚焦後的發散模糊光錐 (實際焦點 focalX -> 拉長後的視網膜內壁 retinaX) -->
+                            <polygon id="myopia-rays-diverge" points="450,125 450,125 450,125" fill="rgba(244, 63, 94, 0.4)" stroke="#fb7185" stroke-width="1.8" stroke-dasharray="3 2" opacity="0"/>
+
+                            <!-- 視網膜上的模糊光斑提示 (近視未矯正時顯示於視網膜上) -->
+                            <ellipse id="myopia-blur-circle" cx="450" cy="125" rx="5" ry="18" fill="#fb7185" filter="url(#blur-spot)" opacity="0"/>
+
+                            <!-- 晶狀體 (中心 X=318, Y=125) -->
+                            <ellipse id="myopia-lens" cx="318" cy="125" rx="13" ry="44" fill="url(#grad-lens)" stroke="#38bdf8" stroke-width="2.5"/>
+
+                            <!-- 4. 近視眼鏡：雙凹透鏡 (位於 X=235，預設隱藏) -->
+                            <g id="myopia-glasses-group" opacity="0" style="transition: opacity 0.25s ease;">
+                                <line x1="235" y1="42" x2="235" y2="62" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                                <line x1="235" y1="188" x2="235" y2="208" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                                <!-- 雙凹透鏡幾何形狀 (中間薄、上下厚) -->
+                                <path d="M 222 62 L 248 62 C 237 95, 237 155, 248 188 L 222 188 C 233 155, 233 95, 222 62 Z" fill="rgba(125, 211, 252, 0.45)" stroke="#38bdf8" stroke-width="2.5"/>
+                                <text x="235" y="34" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="bold">👓 凹透鏡 (先發散光線)</text>
+                            </g>
+
+                            <!-- 實際成像焦點與倒立大樹實像 -->
+                            <g id="myopia-focal-group" transform="translate(450, 125)">
+                                <circle id="myopia-focal-ping" cx="0" cy="0" r="8" fill="#22c55e" class="animate-ping" opacity="0.75"/>
+                                <circle id="myopia-focal-dot" cx="0" cy="0" r="4.5" fill="#fde047" stroke="#15803d" stroke-width="1.5"/>
+                                <!-- 倒立的小樹實像 -->
+                                <g transform="translate(-7, 0) scale(1, -1)">
+                                    <text x="0" y="6" text-anchor="middle" font-size="16">🌲</text>
+                                </g>
+                            </g>
+
+                            <!-- 動態焦點說明標籤 -->
+                            <g id="myopia-label-group" transform="translate(435, 38)">
+                                <rect x="-105" y="-18" width="210" height="26" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="1.5" id="myopia-svg-badge-bg"/>
+                                <text x="0" y="-1" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="bold" id="myopia-svg-badge-text">✅ 焦點精準落在視網膜內壁上</text>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- 右側：孩子視角模擬窗 + 互動控制面板 (佔 5 欄) -->
+                    <div class="lg:col-span-5 flex flex-col gap-4">
+                        
+                        <!-- 模擬大腦看到的遠方黑板與大樹畫面 -->
+                        <div class="bg-slate-900 rounded-2xl p-4 border-2 border-slate-200 relative overflow-hidden">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-black text-white flex items-center gap-1.5">
+                                    <span>🧠</span> 模擬孩子眼睛看到的遠方黑板：
+                                </span>
+                                <span id="vision-clarity-tag" class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500 text-white">清晰度 100%</span>
+                            </div>
+
+                            <!-- 被模糊濾鏡控制的風景與黑板字 -->
+                            <div id="simulated-vision-view" class="rounded-xl bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-200 p-4 text-center transition-all duration-200 border border-white/40" style="filter: blur(0px);">
+                                <div class="flex justify-around items-end">
+                                    <span class="text-3xl">🌲</span>
+                                    <div class="bg-emerald-900 text-white px-4 py-2 rounded-lg border-4 border-amber-700 shadow-inner">
+                                        <div class="text-[10px] text-emerald-200 font-bold">教室黑板 / 視力檢查表</div>
+                                        <div class="text-lg font-black tracking-widest text-amber-300">E ∃ 3 Ш</div>
+                                        <div class="text-xs font-bold">愛護眼睛 遠離近視</div>
+                                    </div>
+                                    <span class="text-3xl">🦅</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 滑桿 1：近視程度 (眼軸變長 24.0mm ~ 27.0mm) -->
+                        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <label for="myopia-slider" class="text-xs font-black text-slate-700">1️⃣ 拉動滑桿改變「眼軸長度（近視程度）」：</label>
+                                    <span id="myopia-degree-text" class="text-xs font-black text-emerald-600">正常眼軸 24.0 mm (0 度)</span>
+                                </div>
+                                <input type="range" id="myopia-slider" min="0" max="100" value="0" oninput="updateMyopiaLab()" class="custom-slider w-full">
+                                <div class="flex justify-between text-[11px] font-bold text-slate-400 mt-1">
+                                    <span>😊 正常 24mm</span>
+                                    <span>😐 輕度近視</span>
+                                    <span>😵 重度近視 27mm</span>
+                                </div>
+                            </div>
+
+                            <!-- 快速情境按鈕 -->
+                            <div class="flex gap-2">
+                                <button type="button" onclick="setMyopiaState(0, false)" class="flex-1 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-black transition">
+                                    😊 正常健康眼睛
+                                </button>
+                                <button type="button" onclick="setMyopiaState(80, false)" class="flex-1 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 text-xs font-black transition">
+                                    😵 模擬近視模糊
+                                </button>
+                            </div>
+
+                            <!-- 開關 2：戴上近視眼鏡 (凹透鏡矯正) -->
+                            <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                                <div class="text-xs font-bold text-slate-600">
+                                    2️⃣ 點擊配戴<strong>「凹透鏡」</strong>矯正近視：
+                                </div>
+                                <button type="button" id="btn-toggle-glasses" onclick="toggleMyopiaGlasses()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-blue-600 text-white font-black text-xs shadow-md transition flex items-center gap-1.5 shrink-0">
+                                    <span>👓</span> <span id="glasses-btn-text">戴上近視眼鏡</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 親子護眼小叮嚀 -->
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-slate-700 leading-relaxed">
+                            <div class="font-black text-amber-800 mb-1 flex items-center gap-1">
+                                <span>💡</span> 親子護眼小叮嚀：
+                            </div>
+                            正常人的眼球前後長度（眼軸）約 <strong>24 mm</strong>。如果長時間近距離看書或玩平板，眼球會像氣球一樣被拉長；眼軸每拉長 1 mm，近視就會加深約 300 度！記得遵守<strong>「用眼 30 分鐘、休息 10 分鐘」</strong>，多到戶外看遠方的大樹喔！
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ==================== 頁籤 3：親子問答挑戰 (Quiz Mode) ==================== -->
+        <section id="section-quiz" class="hidden max-w-3xl mx-auto">
+            <div class="bg-white rounded-3xl border-2 border-blue-100 shadow-xl overflow-hidden">
+                <!-- 測驗頂部狀態列 -->
+                <div class="bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 p-6 text-white flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <span class="bg-white/25 text-white text-xs font-black px-3 py-1 rounded-full">小小眼科博士闖關遊戲</span>
+                        <h2 class="text-2xl font-black mt-1">🏆 眼球構造與護眼問答大挑戰</h2>
+                    </div>
+                    <div class="flex items-center gap-3 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-2xl">
+                        <span class="text-2xl">⭐</span>
+                        <div>
+                            <div class="text-xs font-bold text-amber-100">目前得分</div>
+                            <div id="quiz-score" class="text-xl font-black">0 / 6</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 題目內容區 -->
+                <div id="quiz-container" class="p-6 sm:p-8">
+                    <!-- 進度條 -->
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-2">
+                        <span id="quiz-progress-text">第 1 題，共 6 題</span>
+                        <button type="button" onclick="speakQuizQuestion()" class="text-blue-600 hover:underline flex items-center gap-1 font-bold">
+                            <span>🔊</span> 語音唸題目給孩子聽
+                        </button>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-6">
+                        <div id="quiz-progress-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 16.6%;"></div>
+                    </div>
+
+                    <!-- 題目文字 -->
+                    <h3 id="quiz-question" class="text-xl sm:text-2xl font-black text-slate-800 mb-6 leading-snug">
+                        題目載入中...
+                    </h3>
+
+                    <!-- 選項按鈕列表 -->
+                    <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-6">
+                        <!-- 由 JS 動態生成 -->
+                    </div>
+
+                    <!-- 答題回饋區 -->
+                    <div id="quiz-feedback" class="hidden rounded-2xl p-4 mb-6 border-2">
+                        <!-- 由 JS 動態填入 -->
+                    </div>
+
+                    <!-- 下一題按鈕 -->
+                    <div class="flex justify-end">
+                        <button type="button" id="btn-next-quiz" onclick="nextQuizQuestion()" class="hidden px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm shadow-lg shadow-blue-200 transition">
+                            下一題 ➡️
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 闖關完成結算畫面 -->
+                <div id="quiz-result" class="hidden p-8 text-center space-y-4">
+                    <div class="text-6xl">🎉👨‍👩‍👦🎓</div>
+                    <h3 class="text-2xl sm:text-3xl font-black text-slate-800">恭喜完成親子眼球大挑戰！</h3>
+                    <p id="quiz-result-text" class="text-slate-600 font-medium text-base max-w-md mx-auto">
+                        你們太棒了！已經完全認識眼球裡每一個重要零件的功能與護眼知識囉！
+                    </p>
+                    <div class="pt-4 flex justify-center gap-3">
+                        <button type="button" onclick="restartQuiz()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-black shadow-lg shadow-blue-200 hover:scale-105 transition">
+                            🔄 再玩一次挑戰
+                        </button>
+                        <button type="button" onclick="switchMode('explore')" class="px-6 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black transition">
+                            🔍 回到眼球模型
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="mt-auto py-4 text-center text-xs text-slate-400 border-t border-blue-100/60 bg-white/50">
+        專為親子共學設計的 3D 眼球構造互動剖析與光學實驗室 • 對照 4D Master 32-Parts 實體玩具模型
+    </footer>
+
+    <!-- ==================== JavaScript 完整穩定邏輯 ==================== -->
+    <script>
+        // 11 大眼球構造完整資料庫
+        const EYE_PARTS_DATA = {
+            cornea: {
+                id: 'cornea',
+                num: '①',
+                name: '角膜',
+                en: 'Cornea',
+                category: '👁️ 光線的入口與防衛隊',
+                categoryColor: 'bg-blue-100 text-blue-800',
+                icon: '🛡️',
+                metaphor: '就像「相機的鏡頭 / 手機螢幕保護貼」',
+                desc: '眼球最前端的透明防護罩。它不只能保護眼睛擋住灰塵與細菌，還能幫忙把進入眼睛的光線折射、聚集到眼球內部喔！',
+                tip: '對應 3D 玩具最前方那片「完全透明的弧形蓋子」，它是光線進入眼睛的第一站喔！',
+                explodeOffset: { x: -95, y: 0 }
+            },
+            sclera: {
+                id: 'sclera',
+                num: '②',
+                name: '鞏膜 (眼白)',
+                en: 'Sclera',
+                category: '👁️ 光線的入口與防衛隊',
+                categoryColor: 'bg-blue-100 text-blue-800',
+                icon: '🦸‍♂️',
+                metaphor: '就像「眼球的超人盔甲」',
+                desc: '就是我們俗稱的「眼白」。它非常堅韌，負責維持眼球圓圓的形狀，並保護內部的脆弱組織不受外力傷害。',
+                tip: '對應玩具最外層「白色帶有紅血絲的硬殼」，可以拆成上下兩半，把所有零件包在裡面保護好！',
+                explodeOffset: { x: 12, y: -16 }
+            },
+            lacrimal: {
+                id: 'lacrimal',
+                num: '③',
+                name: '淚腺',
+                en: 'Lacrimal Gland',
+                category: '👁️ 光線的入口與防衛隊',
+                categoryColor: 'bg-blue-100 text-blue-800',
+                icon: '🚿',
+                metaphor: '就像「眼睛的自動灑水器」',
+                desc: '位於眼球外上方那一小塊褐色的顆粒。負責製造淚水，淚水可以滋潤眼睛、殺菌並沖走髒東西，讓我們眨眼時不會乾澀。',
+                tip: '在玩具左上方那一塊「咖啡色、長得像一顆顆小桑椹顆粒」的零件就是淚腺喔！',
+                explodeOffset: { x: -45, y: -65 }
+            },
+            iris: {
+                id: 'iris',
+                num: '④',
+                name: '虹膜',
+                en: 'Iris',
+                category: '🎨 光線的調色盤與控制門',
+                categoryColor: 'bg-amber-100 text-amber-800',
+                icon: '🪟',
+                metaphor: '就像「自動伸縮窗簾」',
+                desc: '眼睛裡有顏色的部分（外國人常是藍色或綠色，我們通常是深褐色）。會根據光線強弱自動伸縮，調整中間瞳孔的大小來控制進光量。',
+                tip: '對應玩具裡那圈漂亮的「藍綠色圓環」，你可以切到上方的【光學三大實驗】看看它怎麼縮放！',
+                explodeOffset: { x: -65, y: 0 }
+            },
+            pupil: {
+                id: 'pupil',
+                num: '⑤',
+                name: '瞳孔',
+                en: 'Pupil',
+                category: '🎨 光線的調色盤與控制門',
+                categoryColor: 'bg-amber-100 text-amber-800',
+                icon: '📷',
+                metaphor: '就像「相機的快門光圈通道」',
+                desc: '虹膜中央的黑色小圓孔（其實是一個透光通道）。光線會穿過它進入眼睛深處。在暗處時瞳孔會放大（看清微弱光線），在亮處時會縮小（避免刺眼）。',
+                tip: '觀察玩具藍色虹膜正中間的「圓形小洞」，光線就是從這個神祕隧道鑽進眼球裡的！',
+                explodeOffset: { x: -65, y: 0 }
+            },
+            lens: {
+                id: 'lens',
+                num: '⑥',
+                name: '晶狀體 (水晶體)',
+                en: 'Lens',
+                category: '🎨 光線的調色盤與控制門',
+                categoryColor: 'bg-amber-100 text-amber-800',
+                icon: '🔍',
+                metaphor: '就像「自動變焦對焦鏡頭」',
+                desc: '一個透明、有彈性的雙凸透鏡。當我們看遠時它會變薄，看近時它會變厚，確保影像能 100% 精準聚焦投射在最底部的視網膜上。',
+                tip: '在玩具中是那顆「小巧透明、像放大鏡一樣的圓盤零件」，拿起來透過它看字會有放大效果喔！',
+                explodeOffset: { x: -34, y: 0 }
+            },
+            vitreous: {
+                id: 'vitreous',
+                num: '⑦',
+                name: '玻璃體',
+                en: 'Vitreous Humor',
+                category: '💧 眼球的內部支撐與養分',
+                categoryColor: 'bg-cyan-100 text-cyan-800',
+                icon: '🎈',
+                metaphor: '就像「透明果凍填充氣球」',
+                desc: '填滿眼球後半部、像透明果凍一樣的膠狀物質。它能撐起整個眼球維持圓形，並緩衝外力的衝擊，讓光線順利通過抵達視網膜。',
+                tip: '對應玩具內部最大顆的「透明圓球零件」，上面還印有細細的血管紋路，像果凍一樣把眼球撐起來！',
+                explodeOffset: { x: 0, y: -42 }
+            },
+            choroid: {
+                id: 'choroid',
+                num: '⑧',
+                name: '脈絡膜',
+                en: 'Choroid',
+                category: '💧 眼球的內部支撐與養分',
+                categoryColor: 'bg-cyan-100 text-cyan-800',
+                icon: '🍱',
+                metaphor: '就像「營養補給站 ＋ 相機暗房」',
+                desc: '位於鞏膜和視網膜之間，布滿豐富的微血管。負責運送氧氣和養分給眼睛，同時含有深色色素，能像「暗房」一樣吸收多餘反射光，讓成像更清晰。',
+                tip: '觀察玩具白色外殼內側塗成「暗紅褐色、布滿網狀血管」的那一層就是脈絡膜喔！',
+                explodeOffset: { x: 25, y: 15 }
+            },
+            muscle: {
+                id: 'muscle',
+                num: '⑨',
+                name: '眼外肌',
+                en: 'Extraocular Muscle',
+                category: '🧠 影像的捕手與傳遞者',
+                categoryColor: 'bg-rose-100 text-rose-800',
+                icon: '🕹️',
+                metaphor: '就像「眼球的靈活操縱繩」',
+                desc: '包覆在眼球外面的 6 條紅色肌肉。它們負責精準拉動眼球，讓我們不用轉頭就能自由地向上、向下、向左、向右或轉動眼睛！',
+                tip: '在玩具外圍有好幾條「紅肉色、末端帶有藍色肌腱卡榫」的長條零件，試著跟孩子一起把它們扣回眼球上吧！',
+                explodeOffset: { x: 45, y: -48 }
+            },
+            retina: {
+                id: 'retina',
+                num: '⑩',
+                name: '視網膜',
+                en: 'Retina',
+                category: '🧠 影像的捕手與傳遞者',
+                categoryColor: 'bg-rose-100 text-rose-800',
+                icon: '🎞️',
+                metaphor: '就像「相機的感光底片 / 感光元件」',
+                desc: '眼球最內層、布滿感光細胞（視錐與視桿細胞）的橘紅色網狀構造。能把聚焦在上面的倒立影像與色彩，轉換成「神經電信號」。',
+                tip: '對應玩具內部碗狀的「橘紅色血管內襯」，這是眼睛真正「感光拍照」的底片所在喔！',
+                explodeOffset: { x: 38, y: 20 }
+            },
+            opticNerve: {
+                id: 'opticNerve',
+                num: '⑪',
+                name: '視神經',
+                en: 'Optic Nerve',
+                category: '🧠 影像的捕手與傳遞者',
+                categoryColor: 'bg-rose-100 text-rose-800',
+                icon: '⚡',
+                metaphor: '就像「超高速寬頻網路線」',
+                desc: '從眼球後方延伸出去的黃白色管狀神經束。會把視網膜捕獲到的視覺信號，瞬間傳送給大腦視覺中心，大腦解讀後我們才真正「看得到」世界！',
+                tip: '在玩具最後方那根「黃白色、像小尾巴一樣突出的管子」就是通往大腦的視神經！',
+                explodeOffset: { x: 85, y: 0 }
+            }
+        };
+
+        // 四大分類順序
+        const CATEGORIES = [
+            { title: '👁️ 光線的入口與防衛隊', keys: ['cornea', 'sclera', 'lacrimal'] },
+            { title: '🎨 光線的調色盤與控制門', keys: ['iris', 'pupil', 'lens'] },
+            { title: '💧 眼球的內部支撐與養分', keys: ['vitreous', 'choroid'] },
+            { title: '🧠 影像的捕手與傳遞者', keys: ['muscle', 'retina', 'opticNerve'] }
+        ];
+
+        // 親子問答題庫 (6 題精選)
+        const QUIZ_QUESTIONS = [
+            {
+                q: '1. 在 3D 眼球玩具中，哪一個構造像「透明果凍氣球」一樣，填滿眼球內部並把眼球撐得圓圓的？',
+                options: ['⑦ 玻璃體 (Vitreous Humor)', '③ 淚腺 (Lacrimal Gland)', '⑨ 眼外肌 (Muscle)', '⑤ 瞳孔 (Pupil)'],
+                answer: 0,
+                explanation: '答對了！玻璃體就像透明果凍氣球一樣，可以撐起眼球並緩衝外力撞擊喔！'
+            },
+            {
+                q: '2. 當我們走進暗暗的電影院時，眼睛中間黑色的「瞳孔」會發生什麼變化？',
+                options: ['瞳孔會放大，讓更多光線進來', '瞳孔會縮小，避免刺眼', '瞳孔會變成正方形', '完全不會變化'],
+                answer: 0,
+                explanation: '太聰明了！在暗處時，虹膜會拉開讓瞳孔放大，這樣才能收集更多微弱的光線看清東西！'
+            },
+            {
+                q: '3. 健康的眼睛不管是看遠方還是看近處，「晶狀體」自動變厚或變薄後，會把清晰的倒立實像準確投射在哪裡？',
+                options: ['角膜外面', '⑩ 視網膜 (Retina) 內壁上', '眉毛上面', '淚腺裡面'],
+                answer: 1,
+                explanation: '沒錯！就像相機對焦一樣，清晰的倒立實像一定要 100% 精準落在最內層的「視網膜」上，我們才看得清楚！'
+            },
+            {
+                q: '4. 如果長時間太近看手機或看書，導致眼球「眼軸變長」變成「近視」，這時候看遠方的光線會聚焦在哪裡？',
+                options: ['提早掉在視網膜「前方」，導致畫面模糊', '飛到腦袋後面', '停在眼皮外面', '完全不會進入眼睛'],
+                answer: 0,
+                explanation: '太棒了！近視是因為眼軸變長，讓遠方光線提早聚焦在「視網膜前方」，所以需要配戴「凹透鏡」眼鏡先把光線發散，把焦點推回視網膜上！'
+            },
+            {
+                q: '5. 眼球上方有一小塊褐色像桑椹顆粒一樣的「淚腺」，請問它的秘密任務是什麼？',
+                options: ['拉動眼球上下左右轉動', '像自動灑水器一樣製造淚水滋潤眼睛', '把視覺信號傳給大腦', '當作眼球的白色硬殼盔甲'],
+                answer: 1,
+                explanation: '答對囉！淚腺是眼睛的自動灑水器，分泌淚水幫眼睛洗澡、殺菌並保持濕潤！'
+            },
+            {
+                q: '6. 當「視網膜」像相機底片一樣拍下畫面後，是誰像「超高速網路線」一樣把信號傳送給大腦？',
+                options: ['① 角膜 (Cornea)', '⑥ 晶狀體 (Lens)', '⑪ 視神經 (Optic Nerve)', '⑧ 脈絡膜 (Choroid)'],
+                answer: 2,
+                explanation: '滿分通過！眼球最後方的視神經就是連接眼睛與大腦的超高速網路線！'
+            }
+        ];
+
+        // 全域狀態變數
+        let currentPartKey = 'cornea';
+        let labelsVisible = true;
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+        let wearingMyopiaGlasses = false;
+
+        // ==================== 安全語音合成封裝 (防止任何瀏覽器卡死) ====================
+        function safeSpeakText(text) {
+            try {
+                if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+                    return;
+                }
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-TW';
+                utterance.rate = 0.95;
+                utterance.pitch = 1.05;
+                window.speechSynthesis.speak(utterance);
+            } catch (err) {
+                console.warn('語音播放略過:', err);
+            }
+        }
+
+        function stopSpeech() {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            } catch (err) {
+                console.warn(err);
+            }
+        }
+
+        function speakCurrentPart() {
+            const data = EYE_PARTS_DATA[currentPartKey];
+            if (!data) return;
+            const textToSpeak = `${data.name}。${data.metaphor}。${data.desc}。玩具對照提示：${data.tip}`;
+            safeSpeakText(textToSpeak);
+        }
+
+        // ==================== 頂部三大模式頁籤切換 ====================
+        function switchMode(mode) {
+            const modes = ['explore', 'lab', 'quiz'];
+            modes.forEach(m => {
+                const section = document.getElementById(`section-${m}`);
+                const tab = document.getElementById(`tab-${m}`);
+                if (!section || !tab) return;
+
+                if (m === mode) {
+                    section.classList.remove('hidden');
+                    tab.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-bold text-sm transition-all bg-blue-600 text-white shadow-md shadow-blue-200';
+                } else {
+                    section.classList.add('hidden');
+                    tab.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-bold text-sm transition-all text-slate-600 hover:text-blue-600';
+                }
+            });
+            stopSpeech();
+        }
+
+        // ==================== 頁籤 1：3D 眼球構造探索與拆解模擬 ====================
+        function renderPartsCatalog() {
+            const container = document.getElementById('parts-catalog');
+            if (!container) return;
+            container.innerHTML = '';
+
+            CATEGORIES.forEach(cat => {
+                const groupDiv = document.createElement('div');
+                const buttonsHtml = cat.keys.map(key => {
+                    const item = EYE_PARTS_DATA[key];
+                    return `
+                        <button type="button" id="catalog-btn-${key}" onclick="selectPart('${key}')"
+                            class="catalog-btn flex items-center gap-2 p-2.5 rounded-2xl border-2 border-slate-100 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/60 transition text-left">
+                            <span class="text-lg shrink-0">${item.icon}</span>
+                            <div class="overflow-hidden">
+                                <div class="font-black text-slate-800 text-xs sm:text-sm truncate">${item.num} ${item.name}</div>
+                                <div class="font-en text-[11px] text-slate-400 truncate">${item.en}</div>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+
+                groupDiv.innerHTML = `
+                    <div class="text-xs font-black text-slate-500 mb-2 px-1">${cat.title}</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        ${buttonsHtml}
+                    </div>
+                `;
+                container.appendChild(groupDiv);
+            });
+        }
+
+        function selectPart(partKey) {
+            const data = EYE_PARTS_DATA[partKey];
+            if (!data) return;
+            currentPartKey = partKey;
+
+            // 更新右側詳細資訊卡
+            const catEl = document.getElementById('detail-category');
+            catEl.textContent = data.category;
+            catEl.className = `inline-flex items-center gap-1.5 text-xs font-black px-3 py-1 rounded-full ${data.categoryColor}`;
+
+            document.getElementById('detail-name').textContent = `${data.num} ${data.name}`;
+            document.getElementById('detail-en').textContent = data.en;
+            document.getElementById('detail-icon').textContent = data.icon;
+            document.getElementById('detail-metaphor').textContent = data.metaphor;
+            document.getElementById('detail-desc').textContent = data.desc;
+            document.getElementById('detail-tip').textContent = data.tip;
+
+            // 更新 SVG 部位高亮效果
+            Object.keys(EYE_PARTS_DATA).forEach(key => {
+                const svgEl = document.getElementById(`part-${key}`);
+                if (svgEl) {
+                    if (key === partKey) {
+                        svgEl.classList.add('active-part');
+                        svgEl.classList.remove('dimmed');
+                    } else {
+                        svgEl.classList.remove('active-part');
+                        svgEl.classList.add('dimmed');
+                    }
+                }
+
+                // 更新右側目錄按鈕選中樣式
+                const btnEl = document.getElementById(`catalog-btn-${key}`);
+                if (btnEl) {
+                    if (key === partKey) {
+                        btnEl.className = 'catalog-btn flex items-center gap-2 p-2.5 rounded-2xl border-2 border-amber-400 bg-amber-50/90 shadow-sm transition text-left';
+                    } else {
+                        btnEl.className = 'catalog-btn flex items-center gap-2 p-2.5 rounded-2xl border-2 border-slate-100 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/60 transition text-left';
+                    }
+                }
+            });
+        }
+
+        function resetSelection() {
+            Object.keys(EYE_PARTS_DATA).forEach(key => {
+                const svgEl = document.getElementById(`part-${key}`);
+                if (svgEl) {
+                    svgEl.classList.remove('active-part', 'dimmed');
+                }
+            });
+        }
+
+        function toggleLabels() {
+            labelsVisible = !labelsVisible;
+            const layer = document.getElementById('labels-layer');
+            const btnText = document.getElementById('label-btn-text');
+            if (layer && btnText) {
+                layer.style.display = labelsVisible ? 'block' : 'none';
+                btnText.textContent = labelsVisible ? '隱藏標籤' : '顯示標籤';
+            }
+        }
+
+        function handleExplodeSlider(val) {
+            const ratio = parseInt(val, 10) / 100;
+            const badge = document.getElementById('explode-badge');
+            if (badge) {
+                badge.textContent = ratio === 0 ? '組合狀態 0%' : `拆解展開 ${val}%`;
+            }
+
+            // 當拆解超過 20% 時自動隱藏引線標籤，避免線條干擾零件展開視覺
+            const layer = document.getElementById('labels-layer');
+            const btnText = document.getElementById('label-btn-text');
+            if (layer && btnText) {
+                if (ratio > 0.2) {
+                    layer.style.display = 'none';
+                    btnText.textContent = '顯示標籤';
+                    labelsVisible = false;
+                } else if (ratio === 0) {
+                    layer.style.display = 'block';
+                    btnText.textContent = '隱藏標籤';
+                    labelsVisible = true;
+                }
+            }
+
+            // 依據各部位設定的 explodeOffset 平滑位移
+            Object.keys(EYE_PARTS_DATA).forEach(key => {
+                const el = document.getElementById(`part-${key}`);
+                const offset = EYE_PARTS_DATA[key].explodeOffset;
+                if (el && offset) {
+                    const tx = (offset.x * ratio).toFixed(1);
+                    const ty = (offset.y * ratio).toFixed(1);
+                    el.style.transform = `translate(${tx}px, ${ty}px)`;
+                }
+            });
+        }
+
+        function setExplode(val) {
+            const slider = document.getElementById('explode-slider');
+            if (slider) {
+                slider.value = val;
+            }
+            handleExplodeSlider(val);
+        }
+
+        // ==================== 頁籤 2：光學三大互動實驗室 ====================
+
+        // 【實驗 1】手電筒光線強弱與瞳孔變化
+        function updateLightLab(val) {
+            const light = parseInt(val, 10);
+            const pupilCircle = document.getElementById('lab-pupil-circle');
+            const irisFiber = document.getElementById('lab-iris-fiber');
+            const stage = document.getElementById('pupil-stage');
+            const glow = document.getElementById('light-glow');
+            const badge = document.getElementById('light-level-badge');
+            const statusText = document.getElementById('pupil-status-text');
+
+            if (!pupilCircle) return;
+
+            // 計算瞳孔半徑：0% 暗處時最大 r=44 (約 7.5mm)，100% 強光時最小 r=13 (約 2.0mm)
+            const radius = (44 - (light / 100) * 31).toFixed(1);
+            const mmDiameter = (7.5 - (light / 100) * 5.5).toFixed(1);
+            pupilCircle.setAttribute('r', radius);
+
+            if (irisFiber) {
+                const fiberR = (parseFloat(radius) + 12).toFixed(1);
+                irisFiber.setAttribute('r', fiberR);
+            }
+
+            // 背景亮度與光暈變化
+            const bgLightness = Math.round(12 + (light / 100) * 45);
+            stage.style.backgroundColor = `hsl(215, 28%, ${bgLightness}%)`;
+            glow.style.opacity = (light / 100).toFixed(2);
+
+            if (light < 30) {
+                badge.textContent = `🌙 昏暗環境 (${light}%) • 瞳孔放大約 ${mmDiameter} mm`;
+                statusText.textContent = '🌙 光線好暗！虹膜拉開讓「瞳孔放大」，努力收集更多微弱光線！';
+            } else if (light > 70) {
+                badge.textContent = `☀️ 刺眼強光 (${light}%) • 瞳孔縮小約 ${mmDiameter} mm`;
+                statusText.textContent = '☀️ 光線好強！虹膜收縮讓「瞳孔縮小」，保護底部的視網膜不刺眼！';
+            } else {
+                badge.textContent = `⛅ 一般室內光 (${light}%) • 瞳孔適中約 ${mmDiameter} mm`;
+                statusText.textContent = '⛅ 一般室內光：瞳孔大小適中，進入眼睛的光量剛剛好！';
+            }
+        }
+
+        function setLightValue(val) {
+            const slider = document.getElementById('light-slider');
+            if (slider) slider.value = val;
+            updateLightLab(val);
+        }
+
+        // 【實驗 2】晶狀體看遠看近自動對焦測試 (嚴格鎖定成像於視網膜內壁 X=460, Y=115)
+        function updateFocusLab(val) {
+            const closeness = parseInt(val, 10); // 0 = 最遠 600cm, 100 = 最近 15cm
+            const bee = document.getElementById('focus-bee');
+            const beeDistLabel = document.getElementById('focus-bee-dist-label');
+            const raysFront = document.getElementById('light-rays-front');
+            const rayCenter = document.getElementById('light-ray-center');
+            const lens = document.getElementById('lab-lens-ellipse');
+            const lensLabel = document.getElementById('lens-shape-label');
+            const badge = document.getElementById('focus-level-badge');
+            const statusText = document.getElementById('focus-status-text');
+
+            if (!bee || !lens) return;
+
+            // 小蜜蜂在 SVG 上的 X 座標：從 50 (遠處) 移動到 225 (近處)
+            const beeX = Math.round(50 + (closeness / 100) * 175);
+            bee.setAttribute('transform', `translate(${beeX}, 115)`);
+
+            // 模擬真實距離顯示 (600cm ~ 15cm)
+            const realCm = Math.max(15, Math.round(600 * Math.pow(15 / 600, closeness / 100)));
+            if (beeDistLabel) {
+                beeDistLabel.textContent = `距離 ${realCm}cm`;
+            }
+
+            // 更新前段光束三角形頂點 (小蜜蜂 beeX,115 -> 晶狀體 X=328)，
+            // 後段光束 (#light-rays-back) 永遠鎖定從晶狀體 (328, 76/154) 匯聚至視網膜內壁黃斑部 (460, 115)！
+            raysFront.setAttribute('points', `${beeX},115 328,76 328,154`);
+            rayCenter.setAttribute('x1', beeX);
+
+            // 晶狀體厚度 rx：看遠時放鬆變薄 (8.5px)，看近時睫狀肌收縮讓晶狀體變厚凸起 (22px)
+            const lensRx = (8.5 + (closeness / 100) * 13.5).toFixed(1);
+            const lensRy = (47 - (closeness / 100) * 6).toFixed(1);
+            lens.setAttribute('rx', lensRx);
+            lens.setAttribute('ry', lensRy);
+
+            if (closeness < 30) {
+                badge.textContent = `✅ 遠處 (${realCm} cm) • 晶狀體變薄，精準成像於視網膜`;
+                lensLabel.textContent = '晶狀體：放鬆變薄 (折射力較弱)';
+                statusText.textContent = '🏞️ 看遠方時：晶狀體「放鬆變薄」，讓遠方光線剛好聚焦在視網膜內壁上！';
+            } else if (closeness > 70) {
+                badge.textContent = `✅ 近處 (${realCm} cm) • 晶狀體變厚，精準成像於視網膜`;
+                lensLabel.textContent = '晶狀體：變厚凸起 (折射力增強)';
+                statusText.textContent = '🔍 看近物時：晶狀體「變厚凸起」加強折射，把焦點拉住，依然 100% 貼合在視網膜內壁上！';
+            } else {
+                badge.textContent = `✅ 中距離 (${realCm} cm) • 精準成像於視網膜`;
+                lensLabel.textContent = '晶狀體：適中厚度 (正常折射)';
+                statusText.textContent = '🐝 晶狀體自動調節厚度，倒立小蜜蜂實像 100% 緊貼在「視網膜」內壁上！';
+            }
+        }
+
+        function setFocusValue(val) {
+            const slider = document.getElementById('focus-slider');
+            if (slider) slider.value = val;
+            updateFocusLab(val);
+        }
+
+        // 【實驗 3】近視成因（眼軸變長）與凹透鏡矯正模擬
+        function updateMyopiaLab() {
+            const slider = document.getElementById('myopia-slider');
+            if (!slider) return;
+            const severity = parseInt(slider.value, 10); // 0 = 正常眼軸 24mm, 100 = 重度近視 27mm
+
+            // 1. 計算眼球後壁(視網膜)因「眼軸變長」向右拉長的距離
+            // 正常時圓心在 X=372, Y=125，視網膜水平半徑 rx=78 -> 視網膜最右側內壁精確位於 X=450
+            // 當近視 severity 增加時，視網膜水平半徑 rx 變長 (最多增加 +46px，使視網膜後退至 X=496)
+            const elongation = (severity / 100) * 46;
+            const scleraRx = (84 + elongation).toFixed(1);
+            const retinaRx = (78 + elongation).toFixed(1);
+            const currentRetinaX = 450 + elongation;
+            const axialLengthMm = (24.0 + (severity / 100) * 3.0).toFixed(1);
+
+            document.getElementById('myopia-sclera-path').setAttribute('d', `M 312 61 A ${scleraRx} 84 0 1 1 312 189`);
+            document.getElementById('myopia-retina-path').setAttribute('d', `M 318 66 A ${retinaRx} 78 0 1 1 318 184`);
+
+            // 晶狀體在近視狀態下也稍微變厚
+            const lensRx = (12.5 + (severity / 100) * 4.5).toFixed(1);
+            document.getElementById('myopia-lens').setAttribute('rx', lensRx);
+
+            // 2. 計算光線匯聚焦點 focalX
+            // 若未戴眼鏡：平行光經晶狀體聚焦於 X=450 (或因晶狀體偏厚略微提前至 442)，而拉長後的視網膜在 currentRetinaX，導致焦點落在視網膜前方！
+            // 若戴上凹透鏡眼鏡：凹透鏡先將光線微幅向外發散，經過晶狀體折射後，焦點完美後移貼合至 currentRetinaX！
+            let focalX = 450 - (severity / 100) * 8;
+            let midTopY = 88;
+            let midBotY = 162;
+
+            const glassesGroup = document.getElementById('myopia-glasses-group');
+            const glassesBtn = document.getElementById('btn-toggle-glasses');
+            const glassesBtnText = document.getElementById('glasses-btn-text');
+
+            if (wearingMyopiaGlasses && severity > 5) {
+                glassesGroup.setAttribute('opacity', '1');
+                const spread = (severity / 100) * 14;
+                midTopY = 88 - spread;
+                midBotY = 162 + spread;
+                // 凹透鏡將焦點精準推回拉長後的視網膜內壁上
+                focalX = currentRetinaX;
+
+                glassesBtn.className = 'px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-md transition flex items-center gap-1.5 shrink-0 ring-2 ring-blue-300';
+                glassesBtnText.textContent = '取下近視眼鏡';
+            } else {
+                glassesGroup.setAttribute('opacity', wearingMyopiaGlasses ? '1' : '0');
+                if (wearingMyopiaGlasses && severity <= 5) {
+                    // 正常眼睛誤戴近視眼鏡，焦點會跑到視網膜後方
+                    focalX = currentRetinaX + 18;
+                    midTopY = 82;
+                    midBotY = 168;
+                }
+                glassesBtn.className = wearingMyopiaGlasses
+                    ? 'px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-md transition flex items-center gap-1.5 shrink-0'
+                    : 'px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-blue-600 text-white font-black text-xs shadow-md transition flex items-center gap-1.5 shrink-0';
+                glassesBtnText.textContent = wearingMyopiaGlasses ? '取下近視眼鏡' : '戴上近視眼鏡';
+            }
+
+            // 更新眼鏡到晶狀體 (X=318) 之間的光線座標
+            document.getElementById('myopia-rays-mid').setAttribute('points', `235,88 318,${midTopY} 318,${midBotY} 235,162`);
+            document.getElementById('myopia-ray-mid-top').setAttribute('y2', midTopY);
+            document.getElementById('myopia-ray-mid-bot').setAttribute('y2', midBotY);
+
+            // 更新晶狀體到焦點的匯聚光錐
+            document.getElementById('myopia-rays-converge').setAttribute('points', `318,${midTopY} ${focalX},125 318,${midBotY}`);
+
+            // 移動焦點與倒立小樹實像的位置
+            document.getElementById('myopia-focal-group').setAttribute('transform', `translate(${focalX}, 125)`);
+
+            // 計算焦點與視網膜內壁的差距
+            const gap = Math.abs(currentRetinaX - focalX);
+            const divergePolygon = document.getElementById('myopia-rays-diverge');
+            const blurCircle = document.getElementById('myopia-blur-circle');
+
+            if (currentRetinaX - focalX > 3) {
+                // 焦點落在視網膜前方，光線交叉後繼續發散打在後方視網膜上形成模糊光斑
+                const blurHalfHeight = ((currentRetinaX - focalX) * 0.42).toFixed(1);
+                divergePolygon.setAttribute('points', `${focalX},125 ${currentRetinaX},${125 - blurHalfHeight} ${currentRetinaX},${125 + blurHalfHeight}`);
+                divergePolygon.setAttribute('opacity', '1');
+
+                blurCircle.setAttribute('cx', currentRetinaX);
+                blurCircle.setAttribute('ry', Math.max(6, blurHalfHeight));
+                blurCircle.setAttribute('opacity', '0.85');
+            } else {
+                divergePolygon.setAttribute('opacity', '0');
+                blurCircle.setAttribute('opacity', '0');
+            }
+
+            // 更新右側大腦黑板視覺模糊度與狀態標籤
+            const blurPx = (gap / 54) * 6.5;
+            document.getElementById('simulated-vision-view').style.filter = `blur(${blurPx.toFixed(2)}px)`;
+            const clarityPercent = Math.max(15, Math.round(100 - (gap / 54) * 85));
+
+            const degreeText = document.getElementById('myopia-degree-text');
+            const statusBadge = document.getElementById('myopia-status-badge');
+            const clarityTag = document.getElementById('vision-clarity-tag');
+            const svgBadgeBg = document.getElementById('myopia-svg-badge-bg');
+            const svgBadgeText = document.getElementById('myopia-svg-badge-text');
+            const focalPing = document.getElementById('myopia-focal-ping');
+
+            if (severity <= 5 && !wearingMyopiaGlasses) {
+                degreeText.textContent = `😊 正常眼軸 ${axialLengthMm} mm (0 度)`;
+                degreeText.className = 'text-xs font-black text-emerald-600';
+                statusBadge.textContent = `😊 正常眼軸 (${axialLengthMm} mm)：清晰成像於視網膜上`;
+                statusBadge.className = 'px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs';
+                clarityTag.textContent = '清晰度 100%';
+                clarityTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500 text-white';
+                svgBadgeBg.setAttribute('fill', '#064e3b');
+                svgBadgeBg.setAttribute('stroke', '#34d399');
+                svgBadgeText.setAttribute('fill', '#6ee7b7');
+                svgBadgeText.textContent = '✅ 焦點精準落在視網膜內壁上';
+                focalPing.setAttribute('fill', '#22c55e');
+            } else if (wearingMyopiaGlasses && severity > 5) {
+                const fakeDegree = Math.round(severity * 6);
+                degreeText.textContent = `👓 眼軸 ${axialLengthMm} mm / 近視約 ${fakeDegree} 度 (已矯正)`;
+                degreeText.className = 'text-xs font-black text-blue-600';
+                statusBadge.textContent = '👓 凹透鏡矯正成功：焦點重新貼合視網膜！';
+                statusBadge.className = 'px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-black text-xs';
+                clarityTag.textContent = '矯正後清晰度 100%';
+                clarityTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-blue-500 text-white';
+                svgBadgeBg.setAttribute('fill', '#1e3a8a');
+                svgBadgeBg.setAttribute('stroke', '#60a5fa');
+                svgBadgeText.setAttribute('fill', '#93c5fd');
+                svgBadgeText.textContent = '👓 凹透鏡將焦點推回視網膜內壁上！';
+                focalPing.setAttribute('fill', '#38bdf8');
+            } else if (wearingMyopiaGlasses && severity <= 5) {
+                degreeText.textContent = '⚠️ 正常眼睛不需戴近視眼鏡';
+                degreeText.className = 'text-xs font-black text-amber-600';
+                statusBadge.textContent = '⚠️ 正常眼睛戴凹透鏡會讓焦點跑到視網膜後方！';
+                statusBadge.className = 'px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-black text-xs';
+                clarityTag.textContent = `清晰度 ${clarityPercent}% (微模糊)`;
+                clarityTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500 text-white';
+                svgBadgeBg.setAttribute('fill', '#78350f');
+                svgBadgeBg.setAttribute('stroke', '#fbbf24');
+                svgBadgeText.setAttribute('fill', '#fde68a');
+                svgBadgeText.textContent = '⚠️ 焦點跑到視網膜後方了';
+                focalPing.setAttribute('fill', '#f59e0b');
+            } else {
+                const fakeDegree = Math.round(severity * 6);
+                degreeText.textContent = `😵 眼軸變長 ${axialLengthMm} mm (近視約 ${fakeDegree} 度)`;
+                degreeText.className = 'text-xs font-black text-rose-600';
+                statusBadge.textContent = '❌ 近視未矯正：焦點落在視網膜「前方」';
+                statusBadge.className = 'px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-black text-xs';
+                clarityTag.textContent = `清晰度 ${clarityPercent}% (模糊不清)`;
+                clarityTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-rose-500 text-white';
+                svgBadgeBg.setAttribute('fill', '#881337');
+                svgBadgeBg.setAttribute('stroke', '#fb7185');
+                svgBadgeText.setAttribute('fill', '#fda4af');
+                svgBadgeText.textContent = '❌ 焦點掉在視網膜前方 (畫面模糊)';
+                focalPing.setAttribute('fill', '#f43f5e');
+            }
+        }
+
+        function toggleMyopiaGlasses() {
+            wearingMyopiaGlasses = !wearingMyopiaGlasses;
+            const slider = document.getElementById('myopia-slider');
+            // 若在 0 度時直接點「戴上近視眼鏡」，自動將近視滑桿設為 80 讓孩子立刻看到近視矯正效果
+            if (wearingMyopiaGlasses && slider && parseInt(slider.value, 10) <= 5) {
+                slider.value = 80;
+            }
+            updateMyopiaLab();
+        }
+
+        function setMyopiaState(severityVal, glassesOn) {
+            const slider = document.getElementById('myopia-slider');
+            if (slider) slider.value = severityVal;
+            wearingMyopiaGlasses = glassesOn;
+            updateMyopiaLab();
+        }
+
+        // ==================== 頁籤 3：親子問答挑戰 (Quiz Mode) ====================
+        function initQuiz() {
+            currentQuizIndex = 0;
+            quizScore = 0;
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-container').classList.remove('hidden');
+            updateQuizScoreDisplay();
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            quizAnswered = false;
+            const qData = QUIZ_QUESTIONS[currentQuizIndex];
+            if (!qData) return;
+
+            document.getElementById('quiz-progress-text').textContent = `第 ${currentQuizIndex + 1} 題，共 ${QUIZ_QUESTIONS.length} 題`;
+            document.getElementById('quiz-progress-bar').style.width = `${((currentQuizIndex + 1) / QUIZ_QUESTIONS.length) * 100}%`;
+            document.getElementById('quiz-question').textContent = qData.q;
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            qData.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'quiz-opt-btn text-left p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-blue-400 hover:bg-blue-50 font-bold text-slate-700 transition flex items-center justify-between gap-2';
+                btn.innerHTML = `
+                    <span>${optText}</span>
+                    <span class="opt-icon text-lg"></span>
+                `;
+                btn.onclick = () => checkQuizAnswer(idx);
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('btn-next-quiz').classList.add('hidden');
+        }
+
+        function checkQuizAnswer(selectedIndex) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const qData = QUIZ_QUESTIONS[currentQuizIndex];
+            const isCorrect = selectedIndex === qData.answer;
+            const allBtns = document.querySelectorAll('.quiz-opt-btn');
+
+            allBtns.forEach((btn, idx) => {
+                btn.classList.remove('hover:border-blue-400', 'hover:bg-blue-50');
+                if (idx === qData.answer) {
+                    btn.className = 'quiz-opt-btn text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 font-black text-emerald-900 flex items-center justify-between gap-2';
+                    btn.querySelector('.opt-icon').textContent = '✅';
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.className = 'quiz-opt-btn text-left p-4 rounded-2xl border-2 border-rose-400 bg-rose-50 font-bold text-rose-800 flex items-center justify-between gap-2';
+                    btn.querySelector('.opt-icon').textContent = '❌';
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            const feedbackBox = document.getElementById('quiz-feedback');
+            feedbackBox.classList.remove('hidden');
+
+            if (isCorrect) {
+                quizScore++;
+                updateQuizScoreDisplay();
+                feedbackBox.className = 'rounded-2xl p-4 mb-6 border-2 bg-emerald-50 border-emerald-300 text-emerald-900 font-bold text-sm sm:text-base';
+                feedbackBox.innerHTML = `🎉 <strong>答對了！</strong> ${qData.explanation}`;
+                safeSpeakText('答對了！' + qData.explanation);
+            } else {
+                feedbackBox.className = 'rounded-2xl p-4 mb-6 border-2 bg-amber-50 border-amber-300 text-amber-900 font-bold text-sm sm:text-base';
+                feedbackBox.innerHTML = `💡 <strong>差一點點！</strong> ${qData.explanation}`;
+                safeSpeakText(qData.explanation);
+            }
+
+            const nextBtn = document.getElementById('btn-next-quiz');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = currentQuizIndex === QUIZ_QUESTIONS.length - 1 ? '查看闖關成績 🏆' : '下一題 ➡️';
+        }
+
+        function nextQuizQuestion() {
+            stopSpeech();
+            if (currentQuizIndex < QUIZ_QUESTIONS.length - 1) {
+                currentQuizIndex++;
+                renderQuizQuestion();
+            } else {
+                showQuizResult();
+            }
+        }
+
+        function showQuizResult() {
+            document.getElementById('quiz-container').classList.add('hidden');
+            const resultDiv = document.getElementById('quiz-result');
+            resultDiv.classList.remove('hidden');
+
+            const resultText = document.getElementById('quiz-result-text');
+            if (quizScore === QUIZ_QUESTIONS.length) {
+                resultText.textContent = `太厲害了！6 題全部答對（${quizScore} / ${QUIZ_QUESTIONS.length}），恭喜獲得「小小眼科博士」最高榮譽勳章！`;
+                safeSpeakText('恭喜完成挑戰！六題全部答對，獲得小小眼科博士最高榮譽勳章！');
+            } else {
+                resultText.textContent = `你們答對了 ${quizScore} 題（共 ${QUIZ_QUESTIONS.length} 題）！表現非常棒，再搭配 3D 眼球玩具複習一下就更完美囉！`;
+                safeSpeakText(`恭喜完成挑戰！你們答對了 ${quizScore} 題，表現非常棒喔！`);
+            }
+        }
+
+        function restartQuiz() {
+            stopSpeech();
+            initQuiz();
+        }
+
+        function updateQuizScoreDisplay() {
+            const el = document.getElementById('quiz-score');
+            if (el) el.textContent = `${quizScore} / ${QUIZ_QUESTIONS.length}`;
+        }
+
+        function speakQuizQuestion() {
+            const qData = QUIZ_QUESTIONS[currentQuizIndex];
+            if (qData) safeSpeakText(qData.q);
+        }
+
+        // ==================== 頁面載入初始化 ====================
+        window.addEventListener('DOMContentLoaded', function () {
+            renderPartsCatalog();
+            selectPart('cornea');
+            initQuiz();
+            updateLightLab(50);
+            updateFocusLab(50);
+            updateMyopiaLab();
+        });
+    </script>
+</body>
+</html>
